@@ -195,6 +195,14 @@ theorem prop_alpha_continuous_iff {W N r_marg α : ℝ} (hN : 0 < N) :
   have hpos : 0 < N ^ (-α) := Real.rpow_pos_of_pos hN (-α)
   rw [gt_iff_lt, mul_pos_iff_of_pos_left hpos, sub_pos, gt_iff_lt]
 
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): direct derivative equivalence combining
+`prop_alpha_hasDerivAt` and `prop_alpha_continuous_iff`. -/
+theorem prop_alpha_deriv_pos_iff {W : ℝ → ℝ} {r_marg N α : ℝ}
+    (hW : HasDerivAt W r_marg N) (hN : 0 < N) :
+    deriv (fun x => Z_alpha (W x) x α) N > 0 ↔ r_marg > α * (W N / N) := by
+  rw [(prop_alpha_hasDerivAt hW hN).deriv]
+  exact prop_alpha_continuous_iff hN
+
 theorem prop_alpha_continuous_lt_iff {W N r_marg α : ℝ} (hN : 0 < N) :
     N ^ (-α) * (r_marg - α * (W / N)) < 0 ↔ r_marg < α * (W / N) := by
   have hpos : 0 < N ^ (-α) := Real.rpow_pos_of_pos hN (-α)
@@ -1503,6 +1511,15 @@ theorem prop_null_iff {r_marg r_bar r₀ N α : ℝ} (hN : 0 < N) :
   have hpos : 0 < N ^ (-α) := Real.rpow_pos_of_pos hN (-α)
   rw [gt_iff_lt, gt_iff_lt, mul_pos_iff_of_pos_left hpos]
   constructor <;> intro h <;> linarith
+
+/-- Proposition 6 (`prop:null`, Appendix C): direct derivative equivalence combining
+`prop_null_hasDerivAt` and `prop_null_iff`. -/
+theorem prop_null_deriv_pos_iff {W : ℝ → ℝ} {r_marg N r₀ α : ℝ}
+    (hW : HasDerivAt W r_marg N) (hN : 0 < N) :
+    deriv (fun x => Z_null (W x) x r₀ α) N > 0 ↔
+      r_marg > (1 - α) * r₀ + α * (W N / N) := by
+  rw [(prop_null_hasDerivAt hW hN).deriv]
+  exact prop_null_iff hN
 
 theorem prop_null_alpha_eff {r_bar r₀ α : ℝ} (hr : r_bar ≠ 0) :
     ((1 - α) * r₀ + α * r_bar) / r_bar = α + (1 - α) * (r₀ / r_bar) := by
@@ -7336,7 +7353,7 @@ theorem paper_pennant_and_uncertainty_extra_bounds :
     ⟨by rw [h30k_eq]; exact h30k_lo, by rw [h30k_eq]; exact h30k_hi⟩,
     ⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩⟩
 
-/-! ### 15.14 Worked Instances of Proposition 1 (Remark 2 and Section 6.4) -/
+/-! ### 15.15 Worked Instances of Proposition 1 (Remark 2 and Section 6.4) -/
 
 /-- Lower bracket for the finite-block threshold factor `((1 + x)^(1/q) - 1) / x`. -/
 private lemma block_factor_gt {x l : ℝ} (q : ℕ) (hq : 0 < q) (hx : 0 < x) (hl : 0 ≤ l)
@@ -7442,7 +7459,7 @@ theorem paper_prop_alpha_worked_examples :
   exact ⟨⟨pL2, pU2⟩, ⟨pL5, pU5⟩, hP2, hP5, ⟨rL5, rU5⟩, ⟨rL2, rU2⟩,
     ⟨by norm_num, by norm_num⟩, hR5, hR2⟩
 
-/-! ### 15.15 Endpoint Specializations, Non-Positive/Pitching-Axis Two-Way Completions, and Worked Examples -/
+/-! ### 15.16 Endpoint Specializations, Non-Positive/Pitching-Axis Two-Way Completions, and Worked Examples -/
 
 /-- Proposition 1 (`prop:alpha`, Sec. 3.1): at `α = 0` (career WAR), any discrete block with
 positive marginal rate strictly raises `Z_0`. -/
@@ -7999,6 +8016,385 @@ theorem paper_ruth_cy_young_worked_examples :
     ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
       z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
     ⟨hcy_p_lo, hcy_p_hi⟩, ⟨hcy_2_lo, hcy_2_hi⟩⟩
+
+/-! ### 15.17 Worked Examples: Ruth–Bonds Crossover, Negative Secondary Penalties, Rounding Shifts, and Checkpoints -/
+
+/-- Section 6.1 (`sec:hitters`): Babe Ruth (`162.3 WAR` in `10,628 PA`) beats Barry Bonds
+(`162.8 WAR` in `12,606 PA`) in `Z_α` iff `α > α_cross`, with `0.017 < α_cross < 0.02`.
+In particular, Bonds leads at `α = 0`, while Ruth leads at `α = 1/5` and `α = 1/2`. -/
+theorem paper_ruth_bonds_crossover :
+    let α_cross := Real.log ((1628 / 10 : ℝ) / (1623 / 10)) / Real.log ((12606 : ℝ) / 10628)
+    (∀ α : ℝ, Z_alpha (1623 / 10) 10628 α > Z_alpha (1628 / 10) 12606 α ↔ α > α_cross) ∧
+    ((17 / 1000 : ℝ) < α_cross ∧ α_cross < (2 / 100 : ℝ)) ∧
+    Z_alpha (1623 / 10) 10628 0 < Z_alpha (1628 / 10) 12606 0 ∧
+    Z_alpha (1623 / 10) 10628 (1 / 5) > Z_alpha (1628 / 10) 12606 (1 / 5) ∧
+    Z_alpha (1623 / 10) 10628 (1 / 2) > Z_alpha (1628 / 10) 12606 (1 / 2) := by
+  intro α_cross
+  have hiff : ∀ α : ℝ,
+      Z_alpha (1623 / 10) 10628 α > Z_alpha (1628 / 10) 12606 α ↔ α > α_cross :=
+    fun α => z_alpha_crossover_iff (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hlogN : 0 < Real.log ((12606 : ℝ) / 10628) := Real.log_pos (by norm_num)
+  have hW_pos : (0 : ℝ) < (1628 / 10 : ℝ) / (1623 / 10) := by norm_num
+  have hpow_hi : ((12606 : ℝ) / 10628) < ((1628 / 10 : ℝ) / (1623 / 10)) ^ (56 : ℕ) := by
+    norm_num
+  have hpow_lo : ((1628 / 10 : ℝ) / (1623 / 10)) ^ (50 : ℕ) < (12606 : ℝ) / 10628 := by
+    norm_num
+  have hlog_hi : Real.log ((12606 : ℝ) / 10628) <
+      (56 : ℝ) * Real.log ((1628 / 10 : ℝ) / (1623 / 10)) := by
+    have h1 := (Real.log_lt_log_iff (by norm_num) (pow_pos hW_pos 56)).mpr hpow_hi
+    rwa [← Real.rpow_natCast ((1628 / 10 : ℝ) / (1623 / 10)) 56, Real.log_rpow hW_pos] at h1
+  have hlog_lo : (50 : ℝ) * Real.log ((1628 / 10 : ℝ) / (1623 / 10)) <
+      Real.log ((12606 : ℝ) / 10628) := by
+    have h1 := (Real.log_lt_log_iff (pow_pos hW_pos 50) (by norm_num)).mpr hpow_lo
+    rwa [← Real.rpow_natCast ((1628 / 10 : ℝ) / (1623 / 10)) 50, Real.log_rpow hW_pos] at h1
+  have hα_gt : (17 / 1000 : ℝ) < α_cross := by
+    have h156 : (1 / 56 : ℝ) < α_cross := by
+      dsimp [α_cross]
+      rw [div_lt_div_iff₀ (by norm_num) hlogN]
+      linarith only [hlog_hi]
+    linarith only [h156]
+  have hα_lt : α_cross < (2 / 100 : ℝ) := by
+    dsimp [α_cross]
+    rw [div_lt_iff₀ hlogN]
+    linarith only [hlog_lo]
+  refine ⟨hiff, ⟨hα_gt, hα_lt⟩, ?_, (hiff _).mpr (by linarith only [hα_lt]),
+    (hiff _).mpr (by linarith only [hα_lt])⟩
+  simp [Z_alpha]
+  norm_num
+
+private lemma Z_twoway_swap (W_pos PA W_pitch BF α : ℝ) :
+    Z_twoway W_pos PA W_pitch BF α = Z_twoway W_pitch BF W_pos PA α := by
+  unfold Z_twoway I_twoway
+  rw [add_comm]
+
+private lemma neg_secondary_drop_half_bounds {W_pos PA W_pitch BF l u : ℝ}
+    (hW_pos : W_pos < 0) (hW_pitch : 0 < W_pitch) (hPA : 0 < PA) (hBF : 0 < BF)
+    (hl : -1 < l) (hu : -1 < u)
+    (hlo : (1 + l) ^ 2 < 1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF))
+    (hhi : 1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF) < (1 + u) ^ 2) :
+    l < (Z_twoway W_pos PA W_pitch BF (1 / 2) - Z_alpha W_pitch BF (1 / 2)) /
+        Z_alpha W_pitch BF (1 / 2) ∧
+      (Z_twoway W_pos PA W_pitch BF (1 / 2) - Z_alpha W_pitch BF (1 / 2)) /
+        Z_alpha W_pitch BF (1 / 2) < u := by
+  have hZ1_pos : 0 < Z_alpha W_pitch BF (1 / 2) := by unfold Z_alpha; positivity
+  have hZ2_neg : Z_alpha W_pos PA (1 / 2) < 0 := by
+    unfold Z_alpha
+    exact div_neg_of_neg_of_pos hW_pos (Real.rpow_pos_of_pos hPA _)
+  have hρ_sq : (-Z_alpha W_pos PA (1 / 2) / Z_alpha W_pitch BF (1 / 2)) ^ 2 =
+      (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF) := by
+    unfold Z_alpha
+    rw [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
+    simp only [div_pow, neg_pow_two]
+    rw [Real.sq_sqrt hPA.le, Real.sq_sqrt hBF.le]
+  have hρ_sq_lt : (-Z_alpha W_pos PA (1 / 2) / Z_alpha W_pitch BF (1 / 2)) ^ 2 < 1 := by
+    have h0 : 0 < (1 + l) ^ 2 := sq_pos_of_pos (by linarith only [hl])
+    rw [hρ_sq]
+    linarith only [h0, hlo]
+  have hρ_lt1 : -Z_alpha W_pos PA (1 / 2) / Z_alpha W_pitch BF (1 / 2) < 1 := by
+    by_contra hge
+    have hsq : 1 ≤ (-Z_alpha W_pos PA (1 / 2) / Z_alpha W_pitch BF (1 / 2)) ^ 2 := by
+      nlinarith only [not_lt.mp hge]
+    linarith only [hρ_sq_lt, hsq]
+  have hle : -Z_alpha W_pos PA (1 / 2) ≤ Z_alpha W_pitch BF (1 / 2) :=
+    (div_lt_one hZ1_pos).mp hρ_lt1 |>.le
+  have hexact := twoway_opp_sign_ratio_exact hBF hPA (by norm_num) hW_pitch hW_pos.le hle
+  rw [← Z_twoway_swap] at hexact
+  have hg2 : gamma (1 / 2 : ℝ) = 2 := by unfold gamma; norm_num
+  have hratio_eq :
+      (Z_twoway W_pos PA W_pitch BF (1 / 2) - Z_alpha W_pitch BF (1 / 2)) /
+          Z_alpha W_pitch BF (1 / 2) =
+        Real.sqrt (1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF)) - 1 := by
+    rw [hexact, sub_div, mul_div_cancel_left₀ _ hZ1_pos.ne', div_self hZ1_pos.ne',
+      hg2, show (1 : ℝ) / 2 = 1 / 2 by norm_num, Real.rpow_two, hρ_sq, ← Real.sqrt_eq_rpow]
+  have hsqrt_lo : 1 + l < Real.sqrt (1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF)) := by
+    have hlt := Real.sqrt_lt_sqrt (sq_nonneg _) hlo
+    rwa [Real.sqrt_sq (by linarith only [hl])] at hlt
+  have hsqrt_hi : Real.sqrt (1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF)) < 1 + u := by
+    have hrad_nn : 0 ≤ 1 - (W_pos ^ 2 / PA) / (W_pitch ^ 2 / BF) := by
+      have : 0 ≤ (1 + l) ^ 2 := sq_nonneg _
+      linarith only [this, hlo]
+    have hlt := Real.sqrt_lt_sqrt hrad_nn hhi
+    rwa [Real.sqrt_sq (by linarith only [hu])] at hlt
+  rw [hratio_eq]
+  exact ⟨by linarith only [hsqrt_lo], by linarith only [hsqrt_hi]⟩
+
+private lemma neg_secondary_drop_fifth_bounds {W_pos PA W_pitch BF l u g_lo g_hi : ℝ}
+    (hW_pos : W_pos < 0) (hW_pitch : 0 < W_pitch) (hPA : 0 < PA) (hBF : 0 < BF)
+    (hl : -1 < l) (hu : -1 < u) (hg_lo : 0 ≤ g_lo) (hg_hi_pos : 0 < g_hi) (hg_hi : g_hi < 1)
+    (hC_lo : g_lo ^ 4 < ((-W_pos) / W_pitch) ^ 5 * (BF / PA))
+    (hC_hi : ((-W_pos) / W_pitch) ^ 5 * (BF / PA) < g_hi ^ 4)
+    (hlo : (1 + l) ^ 5 < (1 - g_hi) ^ 4)
+    (hhi : (1 - g_lo) ^ 4 < (1 + u) ^ 5) :
+    l < (Z_twoway W_pos PA W_pitch BF (1 / 5) - Z_alpha W_pitch BF (1 / 5)) /
+        Z_alpha W_pitch BF (1 / 5) ∧
+      (Z_twoway W_pos PA W_pitch BF (1 / 5) - Z_alpha W_pitch BF (1 / 5)) /
+        Z_alpha W_pitch BF (1 / 5) < u := by
+  let Z₁ := Z_alpha W_pitch BF (1 / 5)
+  let Z₂ := Z_alpha W_pos PA (1 / 5)
+  let ρ := (-Z₂) / Z₁
+  let C := ((-W_pos) / W_pitch) ^ 5 * (BF / PA)
+  have hZ1_pos : 0 < Z₁ := by dsimp [Z₁, Z_alpha]; positivity
+  have hZ2_neg : Z₂ < 0 := by
+    dsimp [Z₂, Z_alpha]
+    exact div_neg_of_neg_of_pos hW_pos (Real.rpow_pos_of_pos hPA _)
+  have hρ_pos : 0 < ρ := div_pos (neg_pos.mpr hZ2_neg) hZ1_pos
+  have hW_neg : 0 < -W_pos := neg_pos.mpr hW_pos
+  have hC_pos : 0 < C := by dsimp [C]; positivity
+  have hρ_eq : ρ = ((-W_pos) / W_pitch) * (BF / PA) ^ (1 / 5 : ℝ) := by
+    dsimp [ρ, Z₁, Z₂, Z_alpha]
+    rw [Real.div_rpow hBF.le hPA.le]
+    have hp1 : BF ^ (1 / 5 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hBF _).ne'
+    have hp2 : PA ^ (1 / 5 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hPA _).ne'
+    field_simp [hp1, hp2, hW_pitch.ne']
+  have hρ_pow5 : ρ ^ (5 : ℕ) = C := by
+    rw [hρ_eq, mul_pow]
+    have h5 : ((BF / PA) ^ (1 / 5 : ℝ)) ^ (5 : ℕ) = BF / PA := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (div_pos hBF hPA).le]
+      norm_num
+    rw [h5]
+  have hg_hi4_lt1 : g_hi ^ 4 < 1 := pow_lt_one₀ hg_hi_pos.le hg_hi (by omega)
+  have hρ_lt1 : ρ < 1 := by
+    by_contra hge
+    have h5 : (1 : ℝ) ≤ ρ ^ (5 : ℕ) := one_le_pow₀ (not_lt.mp hge)
+    linarith only [hρ_pow5, hC_hi, hg_hi4_lt1, h5]
+  have hle : -Z₂ ≤ Z₁ := ((div_lt_one hZ1_pos).mp hρ_lt1).le
+  have hexact := twoway_opp_sign_ratio_exact hBF hPA (by norm_num) hW_pitch hW_pos.le hle
+  rw [← Z_twoway_swap] at hexact
+  have hg5 : gamma (1 / 5 : ℝ) = 5 / 4 := by unfold gamma; norm_num
+  have h1g5 : (1 : ℝ) / gamma (1 / 5 : ℝ) = ((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by
+    rw [hg5]; norm_num
+  have hρ_pow_eq : ρ ^ gamma (1 / 5) = C ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) := by
+    rw [hg5, show (5 / 4 : ℝ) = ((5 : ℕ) : ℝ) * (1 / 4 : ℝ) by norm_num,
+      Real.rpow_mul hρ_pos.le, Real.rpow_natCast, hρ_pow5]
+    norm_num
+  have hC_lo' : g_lo < C ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) :=
+    lt_rpow_div_nat 1 4 hg_lo hC_pos.le (by omega) (by simpa using hC_lo)
+  have hC_hi' : C ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) < g_hi :=
+    rpow_div_nat_lt 1 4 hC_pos.le hg_hi_pos.le (by omega) (by simpa using hC_hi)
+  have hbase_lo : 1 - g_hi < 1 - ρ ^ gamma (1 / 5) := by rw [hρ_pow_eq]; linarith only [hC_hi']
+  have hbase_hi : 1 - ρ ^ gamma (1 / 5) < 1 - g_lo := by rw [hρ_pow_eq]; linarith only [hC_lo']
+  have h45_pos : (0 : ℝ) < ((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by norm_num
+  have hfac_lo : 1 + l < (1 - ρ ^ gamma (1 / 5)) ^ (1 / gamma (1 / 5)) := by
+    rw [h1g5]
+    have h1 := lt_rpow_div_nat (a := 1 + l) (b := 1 - g_hi) 4 5 (by linarith only [hl])
+      (by linarith only [hg_hi]) (by omega) hlo
+    have h2 := Real.rpow_lt_rpow (by linarith only [hg_hi]) hbase_lo h45_pos
+    exact h1.trans h2
+  have hfac_hi : (1 - ρ ^ gamma (1 / 5)) ^ (1 / gamma (1 / 5)) < 1 + u := by
+    rw [h1g5]
+    have hnn : 0 ≤ 1 - ρ ^ gamma (1 / 5) := by linarith only [hg_hi, hbase_lo]
+    have h1 := Real.rpow_lt_rpow hnn hbase_hi h45_pos
+    have h2 := rpow_div_nat_lt (a := 1 - g_lo) (b := 1 + u) 4 5
+      (by linarith only [hg_lo, hg_hi, hbase_lo, hbase_hi])
+      (by linarith only [hu]) (by omega) hhi
+    exact h1.trans h2
+  have hratio_eq :
+      (Z_twoway W_pos PA W_pitch BF (1 / 5) - Z₁) / Z₁ =
+        (1 - ρ ^ gamma (1 / 5)) ^ (1 / gamma (1 / 5)) - 1 := by
+    rw [hexact, sub_div, mul_div_cancel_left₀ _ hZ1_pos.ne', div_self hZ1_pos.ne']
+  rw [hratio_eq]
+  exact ⟨by linarith only [hfac_lo], by linarith only [hfac_hi]⟩
+
+/-- Section 6.4 (`sec:twoway_empirical`): negative-secondary percentage drops at `α = 1/5` and
+`α = 1/2` (within `±0.05%` brackets matching `01_verify_arithmetic.py:231-237`), and strictly larger
+fractional penalties at `α = 1/5` than under quadrature at `α = 1/2`:
+* Lefty Grove (`-6.5` in `1,580 PA`, `113.2` in `16,622 BF`): `-4.1%` vs. `-1.7%`;
+* Randy Johnson (`-2.5` in `691 PA`, `103.5` in `17,067 BF`): `-1.7%` vs. `-0.7%`;
+* Pedro Martínez (`-2.2` in `518 PA`, `86.1` in `11,394 BF`): `-1.8%` vs. `-0.7%`. -/
+theorem paper_neg_secondary_worked_examples :
+    -- Lefty Grove: -4.1% (α = 1/5) and -1.7% (α = 1/2)
+    (-(415 / 10000 : ℝ) < (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 5) -
+        Z_alpha (1132 / 10) 16622 (1 / 5)) / Z_alpha (1132 / 10) 16622 (1 / 5) ∧
+      (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 5) -
+        Z_alpha (1132 / 10) 16622 (1 / 5)) / Z_alpha (1132 / 10) 16622 (1 / 5) < -(405 / 10000 : ℝ)) ∧
+    (-(175 / 10000 : ℝ) < (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 2) -
+        Z_alpha (1132 / 10) 16622 (1 / 2)) / Z_alpha (1132 / 10) 16622 (1 / 2) ∧
+      (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 2) -
+        Z_alpha (1132 / 10) 16622 (1 / 2)) / Z_alpha (1132 / 10) 16622 (1 / 2) < -(165 / 10000 : ℝ)) ∧
+    (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 5) -
+        Z_alpha (1132 / 10) 16622 (1 / 5)) / Z_alpha (1132 / 10) 16622 (1 / 5) <
+      (Z_twoway (-(65 / 10)) 1580 (1132 / 10) 16622 (1 / 2) -
+        Z_alpha (1132 / 10) 16622 (1 / 2)) / Z_alpha (1132 / 10) 16622 (1 / 2) ∧
+    -- Randy Johnson: -1.7% (α = 1/5) and -0.7% (α = 1/2)
+    (-(175 / 10000 : ℝ) < (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 5) -
+        Z_alpha (1035 / 10) 17067 (1 / 5)) / Z_alpha (1035 / 10) 17067 (1 / 5) ∧
+      (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 5) -
+        Z_alpha (1035 / 10) 17067 (1 / 5)) / Z_alpha (1035 / 10) 17067 (1 / 5) < -(165 / 10000 : ℝ)) ∧
+    (-(75 / 10000 : ℝ) < (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 2) -
+        Z_alpha (1035 / 10) 17067 (1 / 2)) / Z_alpha (1035 / 10) 17067 (1 / 2) ∧
+      (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 2) -
+        Z_alpha (1035 / 10) 17067 (1 / 2)) / Z_alpha (1035 / 10) 17067 (1 / 2) < -(65 / 10000 : ℝ)) ∧
+    (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 5) -
+        Z_alpha (1035 / 10) 17067 (1 / 5)) / Z_alpha (1035 / 10) 17067 (1 / 5) <
+      (Z_twoway (-(25 / 10)) 691 (1035 / 10) 17067 (1 / 2) -
+        Z_alpha (1035 / 10) 17067 (1 / 2)) / Z_alpha (1035 / 10) 17067 (1 / 2) ∧
+    -- Pedro Martínez: -1.8% (α = 1/5) and -0.7% (α = 1/2)
+    (-(185 / 10000 : ℝ) < (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 5) -
+        Z_alpha (861 / 10) 11394 (1 / 5)) / Z_alpha (861 / 10) 11394 (1 / 5) ∧
+      (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 5) -
+        Z_alpha (861 / 10) 11394 (1 / 5)) / Z_alpha (861 / 10) 11394 (1 / 5) < -(175 / 10000 : ℝ)) ∧
+    (-(75 / 10000 : ℝ) < (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 2) -
+        Z_alpha (861 / 10) 11394 (1 / 2)) / Z_alpha (861 / 10) 11394 (1 / 2) ∧
+      (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 2) -
+        Z_alpha (861 / 10) 11394 (1 / 2)) / Z_alpha (861 / 10) 11394 (1 / 2) < -(65 / 10000 : ℝ)) ∧
+    (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 5) -
+        Z_alpha (861 / 10) 11394 (1 / 5)) / Z_alpha (861 / 10) 11394 (1 / 5) <
+      (Z_twoway (-(22 / 10)) 518 (861 / 10) 11394 (1 / 2) -
+        Z_alpha (861 / 10) 11394 (1 / 2)) / Z_alpha (861 / 10) 11394 (1 / 2) := by
+  have hg5 := neg_secondary_drop_fifth_bounds
+    (W_pos := -(65 / 10)) (PA := 1580) (W_pitch := 1132 / 10) (BF := 16622)
+    (l := -(415 / 10000)) (u := -(405 / 10000)) (g_lo := 253 / 5000) (g_hi := 507 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hg2 := neg_secondary_drop_half_bounds
+    (W_pos := -(65 / 10)) (PA := 1580) (W_pitch := 1132 / 10) (BF := 16622)
+    (l := -(175 / 10000)) (u := -(165 / 10000))
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrj5 := neg_secondary_drop_fifth_bounds
+    (W_pos := -(25 / 10)) (PA := 691) (W_pitch := 1035 / 10) (BF := 17067)
+    (l := -(175 / 10000)) (u := -(165 / 10000)) (g_lo := 53 / 2500) (g_hi := 213 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrj2 := neg_secondary_drop_half_bounds
+    (W_pos := -(25 / 10)) (PA := 691) (W_pitch := 1035 / 10) (BF := 17067)
+    (l := -(75 / 10000)) (u := -(65 / 10000))
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hp5 := neg_secondary_drop_fifth_bounds
+    (W_pos := -(22 / 10)) (PA := 518) (W_pitch := 861 / 10) (BF := 11394)
+    (l := -(185 / 10000)) (u := -(175 / 10000)) (g_lo := 221 / 10000) (g_hi := 111 / 5000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hp2 := neg_secondary_drop_half_bounds
+    (W_pos := -(22 / 10)) (PA := 518) (W_pitch := 861 / 10) (BF := 11394)
+    (l := -(75 / 10000)) (u := -(65 / 10000))
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  exact ⟨hg5, hg2, by linarith only [hg5.2, hg2.1],
+    hrj5, hrj2, by linarith only [hrj5.2, hrj2.1],
+    hp5, hp2, by linarith only [hp5.2, hp2.1]⟩
+
+private lemma half_rounding_shift_bracket {N l u : ℝ}
+    (hN : 0 < N) (hl : 0 < l) (hu : 0 < u)
+    (hlo : l ^ 2 * N < (5 / 100 : ℝ) ^ 2)
+    (hhi : (5 / 100 : ℝ) ^ 2 < u ^ 2 * N) :
+    l < (5 / 100 : ℝ) / Real.sqrt N ∧ (5 / 100 : ℝ) / Real.sqrt N < u ∧
+      ∀ W : ℝ, |Z_alpha (W + 5 / 100) N (1 / 2) - Z_alpha W N (1 / 2)| =
+        (5 / 100 : ℝ) / Real.sqrt N := by
+  have hz_eq : Z_alpha (5 / 100 : ℝ) N (1 / 2) = (5 / 100 : ℝ) / Real.sqrt N := by
+    unfold Z_alpha
+    rw [Real.sqrt_eq_rpow]
+  have hgt : l < (5 / 100 : ℝ) / Real.sqrt N := by
+    rw [← hz_eq]
+    exact z_half_gt (by norm_num) hN hl hlo
+  have hlt : (5 / 100 : ℝ) / Real.sqrt N < u := by
+    rw [← hz_eq]
+    exact z_half_lt (by norm_num) hN hu hhi
+  refine ⟨hgt, hlt, fun W => ?_⟩
+  have hsh := (app_h_rounding_shift (W := W) (ΔW := 5 / 100) (N := N) (α := 1 / 2) hN).2
+  rwa [abs_of_pos (by norm_num : (0 : ℝ) < 5 / 100), ← Real.sqrt_eq_rpow] at hsh
+
+/-- Appendices F and H (`app:units`, `app:uncert`):
+* App. H (`L1148`): individual `Z_{1/2}` rounding shifts `0.05 / √N` bracketed to `0.0007` (Rivera,
+  `5,103 BF`), `0.0005` (Kershaw, `11,279 BF`), `0.0004` (Randy Johnson, `17,067 BF`), and `0.0003`
+  (Maddux, `20,421 BF`), matching `|Z_{1/2}(W + 0.05, N) - Z_{1/2}(W, N)|` via `app_h_rounding_shift`.
+* App. F (`L1122`): zero-exposure floor `Z_alpha_floored` gives `-1/2` for Herb Washington (`W = -0.5, N = 0`)
+  and `3/10` for a hypothetical `0-PA` player (`W = 0.3, N = 0`).
+* App. F (`L1129`): Dwight Gooden's `1986–1998` block (`30.6 WAR` in `8,762 BF`) strictly exceeds the
+  Proposition 1 finite-block threshold (`≈ 2.23 / 820 BF`) over his `1984–1985` baseline (`17.7 WAR`
+  in `1,944 BF`), raising his `Z_{1/2}` from `≈ 0.401` to `≈ 0.467`. -/
+theorem paper_rounding_and_checkpoint_examples :
+    -- App. H: individual ±0.05 WAR rounding shifts at α = 1/2
+    ((65 / 100000 : ℝ) < (5 / 100 : ℝ) / Real.sqrt 5103 ∧
+      (5 / 100 : ℝ) / Real.sqrt 5103 < (75 / 100000 : ℝ) ∧
+      ∀ W : ℝ, |Z_alpha (W + 5 / 100) 5103 (1 / 2) - Z_alpha W 5103 (1 / 2)| =
+        (5 / 100 : ℝ) / Real.sqrt 5103) ∧
+    ((45 / 100000 : ℝ) < (5 / 100 : ℝ) / Real.sqrt 11279 ∧
+      (5 / 100 : ℝ) / Real.sqrt 11279 < (55 / 100000 : ℝ) ∧
+      ∀ W : ℝ, |Z_alpha (W + 5 / 100) 11279 (1 / 2) - Z_alpha W 11279 (1 / 2)| =
+        (5 / 100 : ℝ) / Real.sqrt 11279) ∧
+    ((35 / 100000 : ℝ) < (5 / 100 : ℝ) / Real.sqrt 17067 ∧
+      (5 / 100 : ℝ) / Real.sqrt 17067 < (45 / 100000 : ℝ) ∧
+      ∀ W : ℝ, |Z_alpha (W + 5 / 100) 17067 (1 / 2) - Z_alpha W 17067 (1 / 2)| =
+        (5 / 100 : ℝ) / Real.sqrt 17067) ∧
+    ((25 / 100000 : ℝ) < (5 / 100 : ℝ) / Real.sqrt 20421 ∧
+      (5 / 100 : ℝ) / Real.sqrt 20421 < (35 / 100000 : ℝ) ∧
+      ∀ W : ℝ, |Z_alpha (W + 5 / 100) 20421 (1 / 2) - Z_alpha W 20421 (1 / 2)| =
+        (5 / 100 : ℝ) / Real.sqrt 20421) ∧
+    -- App. F: Herb Washington and hypothetical 0-PA zero-exposure floor
+    (∀ α : ℝ, Z_alpha_floored (-(1 / 2) : ℝ) 0 α = -(1 / 2) ∧
+      Z_alpha_floored (3 / 10 : ℝ) 0 α = 3 / 10) ∧
+    -- App. F: Gooden 1986–1998 block vs. 1984–1985 baseline
+    ((4005 / 10000 : ℝ) < Z_alpha (177 / 10) 1944 (1 / 2) ∧
+      Z_alpha (177 / 10) 1944 (1 / 2) < (4015 / 10000 : ℝ)) ∧
+    ((4665 / 10000 : ℝ) < Z_alpha ((177 / 10) + 306 / 10) (1944 + 8762) (1 / 2) ∧
+      Z_alpha ((177 / 10) + 306 / 10) (1944 + 8762) (1 / 2) < (4675 / 10000 : ℝ)) ∧
+    ((2225 / 1000 : ℝ) < (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944 * 820) ∧
+      (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944 * 820) < (2235 / 1000 : ℝ)) ∧
+    (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944) < (306 / 10 : ℝ) / 8762 ∧
+    Z_alpha (177 / 10) 1944 (1 / 2) <
+      Z_alpha ((177 / 10) + 306 / 10) (1944 + 8762) (1 / 2) := by
+  have hriv := half_rounding_shift_bracket (N := 5103) (l := 65 / 100000) (u := 75 / 100000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker := half_rounding_shift_bracket (N := 11279) (l := 45 / 100000) (u := 55 / 100000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrj := half_rounding_shift_bracket (N := 17067) (l := 35 / 100000) (u := 45 / 100000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad := half_rounding_shift_bracket (N := 20421) (l := 25 / 100000) (u := 35 / 100000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hzero : ∀ α : ℝ, Z_alpha_floored (-(1 / 2) : ℝ) 0 α = -(1 / 2) ∧
+      Z_alpha_floored (3 / 10 : ℝ) 0 α = 3 / 10 := fun _ =>
+    ⟨z_alpha_floored_of_le_one (by norm_num), z_alpha_floored_of_le_one (by norm_num)⟩
+  have h2_eq : (1 / 2 : ℝ) = ((1 : ℕ) : ℝ) / ((2 : ℕ) : ℝ) := by norm_num
+  have hxg : (0 : ℝ) < (8762 : ℝ) / 1944 := by norm_num
+  have hgL : (2985 / 10000 : ℝ) <
+      ((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944) := by
+    rw [h2_eq]
+    exact block_factor_gt (l := 2985 / 10000) 2 (by omega) hxg (by norm_num) (by norm_num)
+  have hgU : ((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944) <
+      (2990 / 10000 : ℝ) := by
+    rw [h2_eq]
+    exact block_factor_lt (u := 2990 / 10000) 2 (by omega) hxg (by norm_num) (by norm_num)
+  have hrateG : (0 : ℝ) < (177 / 10 : ℝ) / 1944 := by norm_num
+  have hrateG820 : (0 : ℝ) < (177 / 10 : ℝ) / 1944 * 820 := by norm_num
+  have hg_thresh820_lo : (2225 / 1000 : ℝ) <
+      (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944 * 820) := by
+    have hm := mul_lt_mul_of_pos_right hgL hrateG820
+    have hnum : (2225 / 1000 : ℝ) < (2985 / 10000 : ℝ) * ((177 / 10 : ℝ) / 1944 * 820) := by
+      norm_num
+    linarith only [hm, hnum]
+  have hg_thresh820_hi :
+      (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944 * 820) < (2235 / 1000 : ℝ) := by
+    have hm := mul_lt_mul_of_pos_right hgU hrateG820
+    have hnum : (2990 / 10000 : ℝ) * ((177 / 10 : ℝ) / 1944 * 820) < (2235 / 1000 : ℝ) := by
+      norm_num
+    linarith only [hm, hnum]
+  have hg_thresh_lt :
+      (((1 + (8762 : ℝ) / 1944) ^ (1 / 2 : ℝ) - 1) / ((8762 : ℝ) / 1944)) *
+        ((177 / 10 : ℝ) / 1944) < (306 / 10 : ℝ) / 8762 := by
+    have hm := mul_lt_mul_of_pos_right hgU hrateG
+    have hnum : (2990 / 10000 : ℝ) * ((177 / 10 : ℝ) / 1944) < (306 / 10 : ℝ) / 8762 := by
+      norm_num
+    linarith only [hm, hnum]
+  have hg_z_rise : Z_alpha (177 / 10) 1944 (1 / 2) <
+      Z_alpha ((177 / 10) + 306 / 10) (1944 + 8762) (1 / 2) :=
+    (prop_alpha_discrete_iff (W := (177 / 10 : ℝ)) (ΔW := 306 / 10) (α := 1 / 2)
+      (by norm_num : (0 : ℝ) < 1944) (by norm_num : (0 : ℝ) < 8762)).mpr hg_thresh_lt
+  refine ⟨hriv, hker, hrj, hmad, hzero,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨hg_thresh820_lo, hg_thresh820_hi⟩, hg_thresh_lt, hg_z_rise⟩
 
 end ZwarProofs
 

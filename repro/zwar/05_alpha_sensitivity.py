@@ -49,7 +49,10 @@ def ranks(pool, alpha):
 
 
 def main():
-    pools = {"hitters": hitters(), "pitchers": pitchers("SP") + pitchers("RP")}
+    pools = {
+        "hitters": hitters(),
+        "pitchers": pitchers("SP", with_seasons=False) + pitchers("RP", with_seasons=False),
+    }
     print(f"pool sizes: hitters {len(pools['hitters'])} (paper 4,000), "
           f"pitchers {len(pools['pitchers'])} (paper 1,000)")
     out, fails = [], []

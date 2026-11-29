@@ -158,7 +158,11 @@ def main():
         check(name, "PA", pa, *published(pid, "bat", "PA"), False)
         check(name, "pitchWAR", wp, *published_war(pid, "pitch"), True)
         if bf is not None:
-            check(name, "BF", bf, *published(pid, "pitch", "BF"), False)
+            bref_bf, bf_src = published(pid, "pitch", "BF")
+            if bref_bf is not None:
+                check(name, "BF", bf, bref_bf, bf_src, False)
+            else:
+                rows.append([name, "BF", bf, "", "uncached (war_daily_pitch lacks BF)", "INFO"])
         if ip is not None:
             check(name, "IP(outs)", ip_to_outs(ip), *published(pid, "pitch", "IPouts"), False)
 

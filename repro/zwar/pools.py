@@ -51,17 +51,18 @@ def hitters():
     return out
 
 
-def pitchers(pos):
+def pitchers(pos, with_seasons=True):
     out = []
     for d in load_jaws(pos):
         s = _seasons("pitch", d["pid"])
         d["W"] = sum(x["WAR"] for x in s.values())
         d["WAA"] = sum(x["WAA"] for x in s.values())
         d["N"] = d["BF"]
-        wn, src = pitcher_season_bf(d["pid"], d["BF"])
-        d["season_WN"] = list(wn.values())
-        d["season_src"] = src
-        d["SPW"] = spw(d["season_WN"], SPW_BF, SPW_BF_UNIT)
+        if with_seasons:
+            wn, src = pitcher_season_bf(d["pid"], d["BF"])
+            d["season_WN"] = list(wn.values())
+            d["season_src"] = src
+            d["SPW"] = spw(d["season_WN"], SPW_BF, SPW_BF_UNIT)
         d["role"] = pos
         out.append(d)
     return out

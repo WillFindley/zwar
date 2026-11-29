@@ -363,7 +363,7 @@ def figure(bench, band):
                 Patch(color="#BBBBBB", alpha=0.6, label=r"pennant-race $\alpha = 1 - 1/\gamma$"),
                 Line2D([], [], color="black", lw=0.9, label=r"$\alpha = 1/5$"),
                 Line2D([], [], color="black", lw=0.9, ls=(0, (4, 2.5)),
-                       label=r"$\alpha = 1/2$ (z-statistic hypothesis)")]
+                       label=r"$\alpha = 1/2$ ($z$-statistic hypothesis)")]
     fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.01),
                handlelength=2.0, columnspacing=1.2)
     fig.tight_layout(rect=(0, 0.13, 1, 1), w_pad=1.0)

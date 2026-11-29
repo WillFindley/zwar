@@ -24,7 +24,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import load_jaws, load_war_daily, z2d, z2d_alpha, z2d_lgamma, write_csv  # noqa: E402
+from common import OUT, load_jaws, load_war_daily, z2d, z2d_alpha, z2d_lgamma, write_csv  # noqa: E402
 import universe  # noqa: E402
 
 # Value point of the family (gamma = 1.25, Proposition 4 / Section 4)
@@ -215,6 +215,31 @@ TWOWAY_A02 = {
     "rileed01": (2.67, 3.03, 4.95, 4.97, 17, 16), "dihigma99": (2.81, 2.26, 4.41, 4.42, 18, 17),
 }
 
+
+def _check_table_values_sync():
+    """Verify the printed-paper dictionaries match outputs/tables/table_values.py when present."""
+    path = os.path.join(OUT, "tables", "table_values.py")
+    if not os.path.exists(path):
+        return
+    tables_dir = os.path.dirname(path)
+    if tables_dir not in sys.path:
+        sys.path.insert(0, tables_dir)
+    import table_values as tv
+    gen_tables = {
+        (coord, pid): vals[1:]
+        for coord, tbl in (("pos", tv.POS), ("pitch", tv.PITCH), ("unified", tv.UNIFIED))
+        for pid, vals in tbl.items()
+    }
+    gen_subpool = {
+        (pool, pid): vals[1:]
+        for pool, tbl in (("sp", tv.SP), ("rp", tv.RP))
+        for pid, vals in tbl.items()
+    }
+    gen_twoway = {pid: vals[1:] for pid, vals in tv.TWOWAY.items()}
+    assert TABLES_A02 == gen_tables, "TABLES_A02 out of sync with outputs/tables/table_values.py"
+    assert SUBPOOL_A02 == gen_subpool, "SUBPOOL_A02 out of sync with outputs/tables/table_values.py"
+    assert TWOWAY_A02 == gen_twoway, "TWOWAY_A02 out of sync with outputs/tables/table_values.py"
+
 # Hypothetical scores placed into the all-pitcher ranking (Section 3.7)
 VALUE_CHECKS = [
     ("Skenes 0.386", 17.1 / np.sqrt(1959), 200), ("Gooden 2-yr 0.401", 17.7 / np.sqrt(1944), 162),
@@ -391,6 +416,7 @@ def main():
         t_check("twoway", pid, "rank18 0.5", r05, o5, o5 == r05, o5 == r05)
     print(f"alpha = 1/5 tables: {len(t_rows)} printed values checked, {t_bad} outside tolerance, "
           f"{t_exact} exact")
+    _check_table_values_sync()
     write_csv("rank_tables_a02.csv", ["table", "pid", "field", "printed", "ours", "status"], t_rows)
     if bad or a_bad or t_bad:
         sys.exit(1)

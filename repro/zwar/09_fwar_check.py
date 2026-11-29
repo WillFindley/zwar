@@ -9,7 +9,7 @@ deduplicating by player_ID), and verifies:
   * Hitters (n = 979 with >= 3,000 PA): Spearman correlation 0.934 between
     bWAR- and fWAR-based Z_pos, all 10 of the top 10 in common, Ruth (1.621) #1,
     Bonds (1.465) #2.
-  * Pitchers (n = 580 matched in the JAWS pitcher pool with >= 2,500 BF):
+  * Pitchers (n = 582 matched in the JAWS pitcher pool with >= 2,500 BF):
     Spearman correlation 0.740, top-9 fWAR Z_pitch (Clemens 0.940, Randy Johnson
     0.845, Maddux 0.816, Martinez 0.791, Cy Young 0.765, Walter Johnson 0.761,
     Kershaw 0.744, Blyleven 0.719, Nolan Ryan 0.710), Mariano Rivera #35
@@ -34,6 +34,7 @@ ALIASES = {
     "john ward": "john montgomery ward",
     "goose gossage": "rich gossage",
     "hank aaron": "henry aaron",
+    "willie foster": "bill foster",
 }
 
 
@@ -86,7 +87,7 @@ def match_pool(fg_rows, pool, mlb_to_bref):
             y0 = int(r["SeasonMin"])
             p = idx.get((nm, y0))
             if not p:
-                cands = [x for x in by_name.get(nm, []) if abs(x["year_min"] - y0) <= 1]
+                cands = [x for x in by_name.get(nm, []) if abs(x["year_min"] - y0) <= 2]
                 if len(cands) == 1:
                     p = cands[0]
         if p and p["pid"] not in seen:
@@ -138,14 +139,15 @@ def main():
     chk("Hitters Barry Bonds fWAR Z_pos", round(rk_h_by_pid["bondsba01"][1], 3), 1.465, 0.001)
 
     # 2. Pitchers (Baseball-Reference BF as denominator, BF >= 2,500)
-    P = pitchers("SP") + pitchers("RP")
+    P = pitchers("SP", with_seasons=False) + pitchers("RP", with_seasons=False)
     matched_p_jaws = [(p, r) for p, r in match_pool(fg_pit, P, mlb_to_bref) if p["N"] >= 2500]
+    assert {"fostebi99", "hendera01"} <= {p["pid"] for p, _ in matched_p_jaws}
 
     zb_p = [p["W"] / math.sqrt(p["N"]) for p, _ in matched_p_jaws]
     zf_p = [r["WAR"] / math.sqrt(p["N"]) for p, r in matched_p_jaws]
     rho_p = spearman(zb_p, zf_p)
 
-    chk("Pitchers matched (BF >= 2,500)", len(matched_p_jaws), 580, 0)
+    chk("Pitchers matched (BF >= 2,500)", len(matched_p_jaws), 582, 0)
     chk("Pitchers Spearman(Z_bWAR, Z_fWAR)", round(rho_p, 3), 0.740, 0.001)
 
     ord_f_p = sorted(zip(zf_p, matched_p_jaws), key=lambda x: -x[0])

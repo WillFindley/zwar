@@ -50,6 +50,11 @@ PITCHERS = [
     ("Gaylord Perry", 93.0, 21953, "5350.0"), ("Warren Spahn", 92.6, 21547, "5243.2"),
     ("Tom Gordon", 35.0, 9058, "2108.0"), ("Ellis Kinder", 30.9, 6302, "1479.2"),
     ("Bobby Shantz", 32.1, 8045, "1935.2"),
+    # Sec. 6.2 Kershaw-tie pitchers and Sec. 6.6 alpha = 1 relievers
+    ("Tim Keefe", 89.1, 20941, "5049.2"), ("Mike Mussina", 82.8, 14593, "3562.2"),
+    ("Justin Verlander", 82.3, 14646, "3576.2"), ("Curt Schilling", 80.5, 13284, "3261.0"),
+    ("Félix Bautista", 6.3, 642, "163.0"), ("Mason Miller", 8.6, 894, "230.0"),
+    ("Jhoan Duran", 11.6, 1272, "313.2"), ("Emmanuel Clase", 12.2, 1417, "360.0"),
 ]
 
 # (name, pos WAR, PA, pitch WAR, BF, IP)
@@ -82,9 +87,16 @@ PITCHER_BATTING = [
     ("Christy Mathewson", 6.6, 1900), ("Clayton Kershaw", 2.8, 847), ("Greg Maddux", 1.8, 1812),
 ]
 
-# Hitters with secondary pitching records discussed in unified / negative-record checks:
+# Hitters with secondary pitching records in Table 11 / negative-record checks:
 # (name, pos WAR, PA, pitch WAR, BF or None if uncached, IP or None)
 HITTER_PITCHING = [
+    ("Ty Cobb", 149.8, 13103, 0.1, 20, None),
+    ("Tris Speaker", 136.1, 12021, -0.1, 4, None),
+    ("Honus Wagner", 132.8, 11777, 0.0, 37, None),
+    ("Stan Musial", 128.5, 12721, 0.0, 1, None),
+    ("Ted Williams", 121.7, 9792, 0.0, 9, None),
+    ("Turkey Stearnes", 55.2, 4378, -0.4, 37, None),
+    ("Josh Gibson", 41.1, 2683, -0.2, 10, None),
     ("Bobby Wallace", 70.4, 9635, 6.0, 1799, None),
     ("Dan Brouthers", 79.8, 7691, -1.1, None, "23.0"),
 ]

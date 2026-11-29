@@ -131,8 +131,7 @@ def main():
     log(f"SP + RP pooled: ranks of relief Hall of Famers at alpha = {A_VALUE}")
     for u in ("N", "S"):
         s = score(SPRP, u, A_VALUE)
-        order = (-s).argsort(kind="mergesort").argsort(kind="mergesort")
-        ranks = sorted(int(order[i]) + 1 for i, p in enumerate(SPRP) if p["hof"] and p["role"] == "RP")
+        ranks = sorted(int(np.sum(s > s[i])) + 1 for i, p in enumerate(SPRP) if p["hof"] and p["role"] == "RP")
         if u == "N":
             assert (ranks[0], ranks[-1]) == (45, 316)
         log(f"  {'events' if u == 'N' else 'seasons':8s} {ranks}")
