@@ -331,6 +331,8 @@ def main():
     # Section 6.2 & App. H claim: Kershaw (#20) 0.10 tie block spans #17-#21 (Keefe, Mussina, Verlander, Kershaw, Schilling)
     assert order_pit_a[16:21] == ["keefeti01", "mussimi01", "verlaju01", "kershcl01", "schilcu01"]
     assert universe.tie_range(zpit_a, "kershcl01", eps=0.10) == (17, 21)
+    for pid, exp_z02 in [("keefeti01", 12.18), ("mussimi01", 12.17), ("verlaju01", 12.09), ("schilcu01", 12.05)]:
+        assert f"{zpit_a[pid]:.2f}" == f"{exp_z02:.2f}", f"{pid}: got {zpit_a[pid]:.4f}, paper {exp_z02}"
 
     # ------------------------------------------------------------------
     # alpha = 1/5 leaderboards (17_leaderboards.py): every printed Z_0.2 value

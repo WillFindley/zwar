@@ -189,6 +189,31 @@ def main():
             neg_cnt = sum(1 for y, s in pg.items() if y0 <= y <= y1 and s["WAR"] < 0)
             check(f"{name} {label}", "neg_yrs", neg_exp, neg_cnt, "player page (seasons)", False)
 
+    # Published combined career WAR totals noted in Table 10 and Table 11 captions
+    lb = leaderboard()
+    for pid, name, exp_tot in [("ruthba01", "Babe Ruth", 182.6), ("ruffire01", "Red Ruffing", 68.6),
+                               ("youngcy01", "Cy Young", 163.6), ("johnsra05", "Randy Johnson", 101.1)]:
+        check(name, "totWAR(lb)", exp_tot, lb[pid]["WAR"], "WAR leaderboard", True)
+
+    # Full-career pitching inputs for Gooden and Lincecum cited in Appendix F
+    for pid, name, exp_w, exp_bf, exp_ip in [
+        ("goodedw01", "Dwight Gooden", 48.2, 11705, "2800.2"),
+        ("linceti01", "Tim Lincecum", 19.9, 7120, "1682.0"),
+    ]:
+        check(name, "pitchWAR", exp_w, *published_war(pid, "pitch"), True)
+        check(name, "BF", exp_bf, *published(pid, "pitch", "BF"), False)
+        check(name, "IP(outs)", ip_to_outs(exp_ip), *published(pid, "pitch", "IPouts"), False)
+
+    # Jackie Robinson (Section 6.1): includes 1945 Negro American League season; MLB debut 1947
+    jrob_lgs = {}
+    with open(os.path.join(RAW, "war_daily_bat.txt"), encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r["player_ID"] == "robinja02":
+                jrob_lgs[int(r["year_ID"])] = r["lg_ID"]
+    check("Jackie Robinson", "1945_NAL", 1, int(jrob_lgs.get(1945) == "NAL"), "war_daily_bat", False)
+    check("Jackie Robinson", "MLB_debut", 1947, min(y for y, lg in jrob_lgs.items() if lg in ("AL", "NL")),
+          "war_daily_bat", False)
+
     # Remark 4: 59.0/41.0 position-player vs pitcher bWAR share in every season since 1980
     yr_np_bat, yr_all_bat, yr_pit = {}, {}, {}
     with open(os.path.join(RAW, "war_daily_bat.txt"), encoding="utf-8") as fh:

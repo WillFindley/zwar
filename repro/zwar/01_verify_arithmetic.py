@@ -172,9 +172,14 @@ chk("Cobb-Hornsby 2D gap", z2d(149.8,13103,0.1,20)-127.4/s(9481), 0.0004, 0.0000
 chk("Rivera-RJ 2D gap", z2d(0,4,56.3,5103)-z2d(-2.5,691,103.5,17067), 0.0016, 0.00005)
 chk("Alexander-Pedro gap", 116.9/s(20893)-86.1/s(11394), 0.002, 0.0005)
 chk("Kershaw-Mathewson gap below 0.005", float(78.1/s(11279)-100.6/s(18929) < 0.005), 1, 0)
-for n,N in [("Rivera",5103),("Kershaw",11279),("RJ",17067),("Maddux",20421)]:
-    print(f"rounding +/-0.05/sqrt(N) {n}: {0.05/s(N):.5f}")
-print("sigma range", 1.5/s(650), 2.0/s(650), " => z for ZWAR=1:", s(650)/2.0, s(650)/1.5)
+chk("Kershaw-Maddux Zpitch gap", 78.1/s(11279) - 104.8/s(20421), 0.002, 0.0005)
+chk("Nathan-Papelbon-Hiller Zpitch span", 26.4/s(3771) - 31.0/s(5206), 0.0003, 0.00005)
+for n, N, exp_r in [("Rivera", 5103, 0.0007), ("Kershaw", 11279, 0.0005), ("RJ", 17067, 0.0004), ("Maddux", 20421, 0.0003)]:
+    chk(f"rounding +/-0.05/sqrt(N) {n}", 0.05 / s(N), exp_r, 0.00005)
+chk("Section 3.3 SE/650 low (sigma=0.062)", 0.062 * s(650), 1.6, 0.05)
+chk("Section 3.3 SE/650 high (sigma=0.066)", 0.066 * s(650), 1.7, 0.05)
+chk("Section 3.1 inner-circle thresh a=0.2 (7-8)", 0.2 * 7.5, 1.5, 0.15)
+chk("Section 3.1 inner-circle thresh a=0.5 (7-8)", 0.5 * 7.5, 3.75, 0.3)
 for a in [0.3]:
     print("alpha=0.3 Ruth vs Bonds", 162.3/10628**a, 162.8/12606**a)
 
@@ -274,6 +279,30 @@ chk("Z0.2 +-0.05 WAR step at N=30,000", 0.05 / 30000 ** 0.2, 0.0064, 0.0005)
 chk("WAA alpha_eff at r0 = rbar / 2", 0.0 + 1.0 * 0.5, 0.50, 1e-12)
 chk("WAA/sqrt(N) alpha_eff at r0 = rbar / 2", 0.5 + 0.5 * 0.5, 0.75, 0.015)
 chk("Pairwise ZWAR diff SE sqrt(2)*0.065", s(2) * 0.065, 0.092, 0.002)
+chk("Section 4 fitted-slope 10/5 ratio low (2^1.17)", 2 ** 1.17, 2.25, 0.01)
+chk("Section 4 fitted-slope 10/5 ratio high (2^1.30)", 2 ** 1.30, 2.46, 0.05)
+chk("Section 6.1 Rose-DiMaggio Z0.5 rank gap", 143 - 27, 116, 0)
+chk("Section 6.1 Rose-DiMaggio Z0.2 rank gap", 61 - 39, 22, 0)
+chk("Section 6.3 reliever rate multiple a=0.5 (4^0.5)", 4 ** 0.5, 2.0, 1e-12)
+chk("Remark 4 bWAR pool/event ratio (590/410)", 590 / 410, 1.44, 0.005)
+chk("Section 6 Z0.2 0.10 / top score (%)", 100 * 0.10 / (162.3 / 10628 ** 0.2), 0.4, 0.15)
+chk("App H 0.10 / pair rounding bound (N=5,000)", 0.10 / (0.10 / 5000 ** 0.2), 5.5, 0.2)
+chk("App H 0.10 / pair rounding bound (N=30,000)", 0.10 / (0.10 / 30000 ** 0.2), 7.8, 0.2)
+for pair, gap, exp_g in [
+    ("Hornsby-Wagner Zpos0.2", 127.4 / 9481 ** 0.2 - 132.8 / 11777 ** 0.2, 0.038),
+    ("Musial-Williams Zpos0.2", 128.5 / 12721 ** 0.2 - 121.7 / 9792 ** 0.2, 0.039),
+    ("Nichols-Grove Zpitch0.2", 119.0 / 21099 ** 0.2 - 113.2 / 16622 ** 0.2, 0.037),
+    ("RJohnson-Seaver Zpitch0.2", 103.5 / 17067 ** 0.2 - 106.0 / 19369 ** 0.2, 0.021),
+    ("Martinez-Blyleven Zpitch0.2", 86.1 / 11394 ** 0.2 - 96.1 / 20491 ** 0.2, 0.099),
+    ("Perry-Spahn Zpitch0.2", 93.0 / 21953 ** 0.2 - 92.6 / 21547 ** 0.2, 0.007),
+    ("Eckersley-Sutton Zpitch0.2", 62.3 / 13534 ** 0.2 - 68.3 / 21631 ** 0.2, 0.017),
+    ("Ott-Lajoie Zpos0.2", 110.7 / 11347 ** 0.2 - 108.7 / 10471 ** 0.2, 0.037),
+    ("Alexander-Nichols Z2D0.2", z2d_lgamma(3.0, 1982, 116.9, 20893, 0.2) - z2d_lgamma(-0.8, 2265, 119.0, 21099, 0.2), 0.025),
+    ("Morgan-Grove Z2D0.2", 100.6 / 11329 ** 0.2 - z2d_lgamma(-6.5, 1580, 113.2, 16622, 0.2), 0.0035),
+    ("Maddux-RJohnson Z2D0.2", z2d_lgamma(1.8, 1812, 104.8, 20421, 0.2) - z2d_lgamma(-2.5, 691, 103.5, 17067, 0.2), 0.041),
+]:
+    chk(f"App H tie {pair} (< 0.10)", gap, exp_g, 0.001)
+    assert 0 < gap < 0.10, f"{pair} gap={gap} not in (0, 0.10)"
 
 print("== Shared common.py edge-case checks")
 import os
