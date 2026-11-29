@@ -158,6 +158,10 @@ class Data:
                     ti.append(k)
                     s.append(s162)
         self.ti, self.s = np.array(ti), np.array(s)
+        # 1-WAR bins centred on b = 2..10. np.rint rounds exact halves (e.g. s = 2.50,
+        # 162 of the 24,400 seasons) to the even bin; rounding them up instead moves the
+        # actual-context gammas by < 0.002 and, of the printed values, only the World
+        # Series bootstrap lower bound, by 0.01 (1.18 -> 1.19).
         self.bin = np.rint(self.s).astype(int)
 
     def usable(self, outcome):

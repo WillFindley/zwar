@@ -7336,5 +7336,111 @@ theorem paper_pennant_and_uncertainty_extra_bounds :
     ⟨by rw [h30k_eq]; exact h30k_lo, by rw [h30k_eq]; exact h30k_hi⟩,
     ⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩⟩
 
+/-! ### 15.14 Worked Instances of Proposition 1 (Remark 2 and Section 6.4) -/
+
+/-- Lower bracket for the finite-block threshold factor `((1 + x)^(1/q) - 1) / x`. -/
+private lemma block_factor_gt {x l : ℝ} (q : ℕ) (hq : 0 < q) (hx : 0 < x) (hl : 0 ≤ l)
+    (h : (1 + l * x) ^ q < 1 + x) :
+    l < ((1 + x) ^ (((1 : ℕ) : ℝ) / (q : ℝ)) - 1) / x := by
+  have hr := lt_rpow_div_nat 1 q (by positivity : (0 : ℝ) ≤ 1 + l * x)
+    (by positivity : (0 : ℝ) ≤ 1 + x) hq (by simpa using h)
+  rw [lt_div_iff₀ hx]
+  linarith
+
+/-- Upper bracket for the finite-block threshold factor `((1 + x)^(1/q) - 1) / x`. -/
+private lemma block_factor_lt {x u : ℝ} (q : ℕ) (hq : 0 < q) (hx : 0 < x) (hu : 0 ≤ u)
+    (h : 1 + x < (1 + u * x) ^ q) :
+    ((1 + x) ^ (((1 : ℕ) : ℝ) / (q : ℝ)) - 1) / x < u := by
+  have hr := rpow_div_nat_lt 1 q (by positivity : (0 : ℝ) ≤ 1 + x)
+    (by positivity : (0 : ℝ) ≤ 1 + u * x) hq (by simpa using h)
+  rw [div_lt_iff₀ hx]
+  linarith
+
+/-- Remark 2 (`rem:envelope`) and Section 6.4 (`sec:twoway_empirical`): the worked instances of
+Proposition 1's finite-block threshold `((1 + ΔN/N)^α - 1)/(ΔN/N)` used in the paper.
+
+* Pujols (end of 2012: `91.4 WAR` in `8,103 PA`; then `9.9 WAR` in `4,938 PA`): the threshold
+  factor is `0.441` (in `(0.4405, 0.4415)`) at `α = 1/2` and `0.164` (in `(0.1635, 0.1645)`) at
+  `α = 1/5`, so the block lowers `Z_{1/2}` and raises `Z_{1/5}`.
+* Ruth pooling (`162.3 WAR` in `10,628 PA` plus `20.4 WAR` in `4,896 BF`): the pooling threshold
+  is `17.1%` (in `(0.1705, 0.1715)`) at `α = 1/5` and `45.3%` (in `(0.4525, 0.4535)`) at
+  `α = 1/2`; his pitching rate is `27.3%` (in `(0.2725, 0.2735)`) of his batting rate, so pooled
+  exposure raises his score at `α = 1/5` and lowers it at `α = 1/2`. -/
+theorem paper_prop_alpha_worked_examples :
+    -- Pujols, Remark 2
+    ((4405 / 10000 : ℝ) < ((1 + (4938 : ℝ) / 8103) ^ (1 / 2 : ℝ) - 1) / ((4938 : ℝ) / 8103) ∧
+      ((1 + (4938 : ℝ) / 8103) ^ (1 / 2 : ℝ) - 1) / ((4938 : ℝ) / 8103) < (4415 / 10000 : ℝ)) ∧
+    ((1635 / 10000 : ℝ) < ((1 + (4938 : ℝ) / 8103) ^ (1 / 5 : ℝ) - 1) / ((4938 : ℝ) / 8103) ∧
+      ((1 + (4938 : ℝ) / 8103) ^ (1 / 5 : ℝ) - 1) / ((4938 : ℝ) / 8103) < (1645 / 10000 : ℝ)) ∧
+    Z_alpha ((914 / 10 : ℝ) + 99 / 10) (8103 + 4938) (1 / 2) < Z_alpha (914 / 10 : ℝ) 8103 (1 / 2) ∧
+    Z_alpha (914 / 10 : ℝ) 8103 (1 / 5) < Z_alpha ((914 / 10 : ℝ) + 99 / 10) (8103 + 4938) (1 / 5) ∧
+    -- Ruth pooling, Section 6.4
+    ((1705 / 10000 : ℝ) < ((1 + (4896 : ℝ) / 10628) ^ (1 / 5 : ℝ) - 1) / ((4896 : ℝ) / 10628) ∧
+      ((1 + (4896 : ℝ) / 10628) ^ (1 / 5 : ℝ) - 1) / ((4896 : ℝ) / 10628) < (1715 / 10000 : ℝ)) ∧
+    ((4525 / 10000 : ℝ) < ((1 + (4896 : ℝ) / 10628) ^ (1 / 2 : ℝ) - 1) / ((4896 : ℝ) / 10628) ∧
+      ((1 + (4896 : ℝ) / 10628) ^ (1 / 2 : ℝ) - 1) / ((4896 : ℝ) / 10628) < (4535 / 10000 : ℝ)) ∧
+    ((2725 / 10000 : ℝ) < ((204 / 10 : ℝ) / 4896) / ((1623 / 10 : ℝ) / 10628) ∧
+      ((204 / 10 : ℝ) / 4896) / ((1623 / 10 : ℝ) / 10628) < (2735 / 10000 : ℝ)) ∧
+    Z_alpha (1623 / 10 : ℝ) 10628 (1 / 5) < Z_pool (1623 / 10 : ℝ) 10628 (204 / 10) 4896 (1 / 5) ∧
+    Z_pool (1623 / 10 : ℝ) 10628 (204 / 10) 4896 (1 / 2) < Z_alpha (1623 / 10 : ℝ) 10628 (1 / 2) := by
+  have h2 : (1 / 2 : ℝ) = ((1 : ℕ) : ℝ) / ((2 : ℕ) : ℝ) := by norm_num
+  have h5 : (1 / 5 : ℝ) = ((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by norm_num
+  have hxP : (0 : ℝ) < (4938 : ℝ) / 8103 := by norm_num
+  have hxR : (0 : ℝ) < (4896 : ℝ) / 10628 := by norm_num
+  -- threshold brackets
+  have pL2 := block_factor_gt (l := 4405 / 10000) 2 (by omega) hxP (by norm_num) (by norm_num)
+  have pU2 := block_factor_lt (u := 4415 / 10000) 2 (by omega) hxP (by norm_num) (by norm_num)
+  have pL5 := block_factor_gt (l := 1635 / 10000) 5 (by omega) hxP (by norm_num) (by norm_num)
+  have pU5 := block_factor_lt (u := 1645 / 10000) 5 (by omega) hxP (by norm_num) (by norm_num)
+  have rL5 := block_factor_gt (l := 1705 / 10000) 5 (by omega) hxR (by norm_num) (by norm_num)
+  have rU5 := block_factor_lt (u := 1715 / 10000) 5 (by omega) hxR (by norm_num) (by norm_num)
+  have rL2 := block_factor_gt (l := 4525 / 10000) 2 (by omega) hxR (by norm_num) (by norm_num)
+  have rU2 := block_factor_lt (u := 4535 / 10000) 2 (by omega) hxR (by norm_num) (by norm_num)
+  rw [← h2] at pL2 pU2 rL2 rU2
+  rw [← h5] at pL5 pU5 rL5 rU5
+  have hrate : (0 : ℝ) < (914 / 10 : ℝ) / 8103 := by norm_num
+  have hrateR : (0 : ℝ) < (1623 / 10 : ℝ) / 10628 := by norm_num
+  -- Pujols: the block lowers `Z_{1/2}` and raises `Z_{1/5}` (Proposition 1, discrete form)
+  have hP2 : Z_alpha ((914 / 10 : ℝ) + 99 / 10) (8103 + 4938) (1 / 2) <
+      Z_alpha (914 / 10 : ℝ) 8103 (1 / 2) := by
+    rw [prop_alpha_discrete_lt_iff (by norm_num) (by norm_num)]
+    have := mul_lt_mul_of_pos_right pL2 hrate
+    have hlin : (99 / 10 : ℝ) / 4938 < (4405 / 10000 : ℝ) * ((914 / 10 : ℝ) / 8103) := by
+      norm_num
+    linarith
+  have hP5 : Z_alpha (914 / 10 : ℝ) 8103 (1 / 5) <
+      Z_alpha ((914 / 10 : ℝ) + 99 / 10) (8103 + 4938) (1 / 5) := by
+    have := (prop_alpha_discrete_iff (W := (914 / 10 : ℝ)) (ΔW := 99 / 10)
+      (α := 1 / 5) (by norm_num : (0 : ℝ) < 8103) (by norm_num : (0 : ℝ) < 4938)).mpr
+    apply this
+    have hm := mul_lt_mul_of_pos_right pU5 hrate
+    have hlin : (1645 / 10000 : ℝ) * ((914 / 10 : ℝ) / 8103) < (99 / 10 : ℝ) / 4938 := by
+      norm_num
+    show (99 / 10 : ℝ) / 4938 > _
+    linarith
+  -- Ruth: pooled exposure raises `Z_{1/5}` and lowers `Z_{1/2}`
+  have hpool : ∀ α : ℝ, Z_pool (1623 / 10 : ℝ) 10628 (204 / 10) 4896 α =
+      Z_alpha ((1623 / 10 : ℝ) + 204 / 10) (10628 + 4896) α := fun _ => rfl
+  have hR5 : Z_alpha (1623 / 10 : ℝ) 10628 (1 / 5) <
+      Z_pool (1623 / 10 : ℝ) 10628 (204 / 10) 4896 (1 / 5) := by
+    rw [hpool]
+    have := (prop_alpha_discrete_iff (W := (1623 / 10 : ℝ)) (ΔW := 204 / 10)
+      (α := 1 / 5) (by norm_num : (0 : ℝ) < 10628) (by norm_num : (0 : ℝ) < 4896)).mpr
+    apply this
+    have hm := mul_lt_mul_of_pos_right rU5 hrateR
+    have hlin : (1715 / 10000 : ℝ) * ((1623 / 10 : ℝ) / 10628) < (204 / 10 : ℝ) / 4896 := by
+      norm_num
+    show (204 / 10 : ℝ) / 4896 > _
+    linarith
+  have hR2 : Z_pool (1623 / 10 : ℝ) 10628 (204 / 10) 4896 (1 / 2) <
+      Z_alpha (1623 / 10 : ℝ) 10628 (1 / 2) := by
+    rw [hpool, prop_alpha_discrete_lt_iff (by norm_num) (by norm_num)]
+    have hm := mul_lt_mul_of_pos_right rL2 hrateR
+    have hlin : (204 / 10 : ℝ) / 4896 < (4525 / 10000 : ℝ) * ((1623 / 10 : ℝ) / 10628) := by
+      norm_num
+    linarith
+  exact ⟨⟨pL2, pU2⟩, ⟨pL5, pU5⟩, hP2, hP5, ⟨rL5, rU5⟩, ⟨rL2, rU2⟩,
+    ⟨by norm_num, by norm_num⟩, hR5, hR2⟩
+
 end ZwarProofs
 
