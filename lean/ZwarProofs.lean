@@ -6166,10 +6166,10 @@ private lemma rpow_div_nat_lt {a b : ℝ} (p q : ℕ) (ha : 0 ≤ a) (hb : 0 ≤
 and `(750/280)^0.2 ≈ 1.22`, `(750/2000)^0.2 ≈ 0.82`. -/
 theorem paper_exponent_numerical_bounds :
     ((251 / 100 : ℝ) < (2 : ℝ) ^ gamma (1 / 4) ∧ (2 : ℝ) ^ gamma (1 / 4) < (253 / 100 : ℝ)) ∧
-    ((174 / 100 : ℝ) < (2 : ℝ) ^ (1 - (1 / 5 : ℝ)) ∧ (2 : ℝ) ^ (1 - (1 / 5 : ℝ)) < (175 / 100 : ℝ)) ∧
+    ((174 / 100 : ℝ) < (2 : ℝ) ^ (1 - (1 / 5 : ℝ)) ∧ (2 : ℝ) ^ (1 - (1 / 5 : ℝ)) < (1745 / 1000 : ℝ)) ∧
     ((303 / 100 : ℝ) < (4 : ℝ) ^ (1 - (1 / 5 : ℝ)) ∧ (4 : ℝ) ^ (1 - (1 / 5 : ℝ)) < (304 / 100 : ℝ)) ∧
-    ((121 / 100 : ℝ) < ((750 : ℝ) / 280) ^ (1 / 5 : ℝ) ∧ ((750 : ℝ) / 280) ^ (1 / 5 : ℝ) < (123 / 100 : ℝ)) ∧
-    ((81 / 100 : ℝ) < ((750 : ℝ) / 2000) ^ (1 / 5 : ℝ) ∧ ((750 : ℝ) / 2000) ^ (1 / 5 : ℝ) < (83 / 100 : ℝ)) := by
+    ((1215 / 1000 : ℝ) < ((750 : ℝ) / 280) ^ (1 / 5 : ℝ) ∧ ((750 : ℝ) / 280) ^ (1 / 5 : ℝ) < (1225 / 1000 : ℝ)) ∧
+    ((815 / 1000 : ℝ) < ((750 : ℝ) / 2000) ^ (1 / 5 : ℝ) ∧ ((750 : ℝ) / 2000) ^ (1 / 5 : ℝ) < (825 / 1000 : ℝ)) := by
   have hg4 : gamma (1 / 4 : ℝ) = ((4 : ℕ) : ℝ) / ((3 : ℕ) : ℝ) := by unfold gamma; norm_num
   have h15 : (1 : ℝ) - 1 / 5 = ((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by norm_num
   have h15' : (1 / 5 : ℝ) = ((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by norm_num
@@ -6240,10 +6240,11 @@ theorem lineup_opportunity_cost_ratio {s₁ s₂ r_avg : ℝ}
     exact div_mul_cancel₀ _ hlog_den.ne'
   exact ⟨hratio_gt, hγ_gt1, hpow⟩
 
-/-- Sec. 4 (`sec:gamma`, L351): relative to `2 WAR`, a `10-WAR` season is worth `8/3` of a
+/-- Sec. 4 (`sec:gamma`, L351): relative to `2 WAR`, a `10-WAR` season is worth `8/3` (≈ `2.7`) of a
 `5-WAR` season, giving `γ_eff = log₂(8/3) ∈ (1.4, 1.42)`. -/
 theorem lineup_opportunity_cost_benchmark :
     ((10 : ℝ) - 2) / (5 - 2) = 8 / 3 ∧
+      ((266 / 100 : ℝ) < (8 / 3 : ℝ) ∧ (8 / 3 : ℝ) < (267 / 100 : ℝ)) ∧
       (2 : ℝ) ^ (Real.log (8 / 3) / Real.log 2) = 8 / 3 ∧
       (7 / 5 : ℝ) < Real.log (8 / 3) / Real.log 2 ∧
       Real.log (8 / 3) / Real.log 2 < (17 / 12 : ℝ) := by
@@ -6267,7 +6268,7 @@ theorem lineup_opportunity_cost_benchmark :
     have hlog := (Real.log_lt_log_iff (by norm_num) (Real.rpow_pos_of_pos (by norm_num) _)).mpr h2pow
     rw [Real.log_rpow (by norm_num)] at hlog
     exact (div_lt_iff₀ hlog2).mpr hlog
-  exact ⟨hratio, hpow, hlow, hhigh⟩
+  exact ⟨hratio, ⟨by norm_num, by norm_num⟩, hpow, hlow, hhigh⟩
 
 /-- Sec. 4 (`sec:gamma`, Table 2): upper interval endpoint `γ ≤ 1.40` implies `α = 1 - 1/γ < 0.29`. -/
 theorem paper_upper_gamma_bound {γ : ℝ} (hγ0 : 0 < γ) (hγ : γ ≤ 140 / 100) :
@@ -6413,25 +6414,25 @@ tolerance `0.005 * N^(0.3)` (`0.06`–`0.11` for `N ∈ [5000, 30000]`), pairwis
 rounding bounds (`0.013`–`0.018`), and sampling SDs at `σ = 0.065, α = 0.2` (`0.64`–`1.27`
 for `N ∈ [2000, 20000]`, and `√2 * σ ≈ 0.09`). -/
 theorem app_h_rounding_and_sampling_bounds :
-    ((6 / 100 : ℝ) < (5 / 1000 : ℝ) * (5000 : ℝ) ^ ((3 : ℝ) / 10) ∧
-      (5 / 1000 : ℝ) * (5000 : ℝ) ^ ((3 : ℝ) / 10) < (7 / 100 : ℝ)) ∧
+    ((64 / 1000 : ℝ) < (5 / 1000 : ℝ) * (5000 : ℝ) ^ ((3 : ℝ) / 10) ∧
+      (5 / 1000 : ℝ) * (5000 : ℝ) ^ ((3 : ℝ) / 10) < (65 / 1000 : ℝ)) ∧
     ((11 / 100 : ℝ) < (5 / 1000 : ℝ) * (30000 : ℝ) ^ ((3 : ℝ) / 10) ∧
       (5 / 1000 : ℝ) * (30000 : ℝ) ^ ((3 : ℝ) / 10) < (111 / 1000 : ℝ)) ∧
-    ((12 / 1000 : ℝ) < (1 / 10 : ℝ) / (30000 : ℝ) ^ ((1 : ℝ) / 5) ∧
+    ((125 / 10000 : ℝ) < (1 / 10 : ℝ) / (30000 : ℝ) ^ ((1 : ℝ) / 5) ∧
       (1 / 10 : ℝ) / (30000 : ℝ) ^ ((1 : ℝ) / 5) < (13 / 1000 : ℝ)) ∧
     ((18 / 1000 : ℝ) < (1 / 10 : ℝ) / (5000 : ℝ) ^ ((1 : ℝ) / 5) ∧
-      (1 / 10 : ℝ) / (5000 : ℝ) ^ ((1 : ℝ) / 5) < (19 / 1000 : ℝ)) ∧
-    ((63 / 100 : ℝ) < (65 / 1000 : ℝ) * (2000 : ℝ) ^ ((3 : ℝ) / 10) ∧
+      (1 / 10 : ℝ) / (5000 : ℝ) ^ ((1 : ℝ) / 5) < (185 / 10000 : ℝ)) ∧
+    ((635 / 1000 : ℝ) < (65 / 1000 : ℝ) * (2000 : ℝ) ^ ((3 : ℝ) / 10) ∧
       (65 / 1000 : ℝ) * (2000 : ℝ) ^ ((3 : ℝ) / 10) < (64 / 100 : ℝ)) ∧
-    ((126 / 100 : ℝ) < (65 / 1000 : ℝ) * (20000 : ℝ) ^ ((3 : ℝ) / 10) ∧
+    ((1265 / 1000 : ℝ) < (65 / 1000 : ℝ) * (20000 : ℝ) ^ ((3 : ℝ) / 10) ∧
       (65 / 1000 : ℝ) * (20000 : ℝ) ^ ((3 : ℝ) / 10) < (127 / 100 : ℝ)) ∧
     ((9 / 100 : ℝ) < Real.sqrt 2 * (65 / 1000 : ℝ) ∧
       Real.sqrt 2 * (65 / 1000 : ℝ) < (92 / 1000 : ℝ)) := by
-  have h5k_lo : (12 : ℝ) < (5000 : ℝ) ^ ((3 : ℝ) / 10) := by
-    simpa using lt_rpow_div_nat (a := (12 : ℝ)) (b := (5000 : ℝ)) 3 10
+  have h5k_lo : (1285 / 100 : ℝ) < (5000 : ℝ) ^ ((3 : ℝ) / 10) := by
+    simpa using lt_rpow_div_nat (a := (1285 / 100 : ℝ)) (b := (5000 : ℝ)) 3 10
       (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have h5k_hi : (5000 : ℝ) ^ ((3 : ℝ) / 10) < (14 : ℝ) := by
-    simpa using rpow_div_nat_lt (a := (5000 : ℝ)) (b := (14 : ℝ)) 3 10
+  have h5k_hi : (5000 : ℝ) ^ ((3 : ℝ) / 10) < (13 : ℝ) := by
+    simpa using rpow_div_nat_lt (a := (5000 : ℝ)) (b := (13 : ℝ)) 3 10
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have h30k_lo : (22 : ℝ) < (30000 : ℝ) ^ ((3 : ℝ) / 10) := by
     simpa using lt_rpow_div_nat (a := (22 : ℝ)) (b := (30000 : ℝ)) 3 10
@@ -6442,25 +6443,25 @@ theorem app_h_rounding_and_sampling_bounds :
   have hp30k_lo : (100 / 13 : ℝ) < (30000 : ℝ) ^ ((1 : ℝ) / 5) := by
     simpa using lt_rpow_div_nat (a := (100 / 13 : ℝ)) (b := (30000 : ℝ)) 1 5
       (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have hp30k_hi : (30000 : ℝ) ^ ((1 : ℝ) / 5) < (100 / 12 : ℝ) := by
-    simpa using rpow_div_nat_lt (a := (30000 : ℝ)) (b := (100 / 12 : ℝ)) 1 5
+  have hp30k_hi : (30000 : ℝ) ^ ((1 : ℝ) / 5) < (1000 / 125 : ℝ) := by
+    simpa using rpow_div_nat_lt (a := (30000 : ℝ)) (b := (1000 / 125 : ℝ)) 1 5
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have hp30k_pos : 0 < (30000 : ℝ) ^ ((1 : ℝ) / 5) := Real.rpow_pos_of_pos (by norm_num) _
-  have hp5k_lo : (100 / 19 : ℝ) < (5000 : ℝ) ^ ((1 : ℝ) / 5) := by
-    simpa using lt_rpow_div_nat (a := (100 / 19 : ℝ)) (b := (5000 : ℝ)) 1 5
+  have hp5k_lo : (1000 / 185 : ℝ) < (5000 : ℝ) ^ ((1 : ℝ) / 5) := by
+    simpa using lt_rpow_div_nat (a := (1000 / 185 : ℝ)) (b := (5000 : ℝ)) 1 5
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have hp5k_hi : (5000 : ℝ) ^ ((1 : ℝ) / 5) < (100 / 18 : ℝ) := by
     simpa using rpow_div_nat_lt (a := (5000 : ℝ)) (b := (100 / 18 : ℝ)) 1 5
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have hp5k_pos : 0 < (5000 : ℝ) ^ ((1 : ℝ) / 5) := Real.rpow_pos_of_pos (by norm_num) _
-  have hs2k_lo : (126 / 13 : ℝ) < (2000 : ℝ) ^ ((3 : ℝ) / 10) := by
-    simpa using lt_rpow_div_nat (a := (126 / 13 : ℝ)) (b := (2000 : ℝ)) 3 10
+  have hs2k_lo : (127 / 13 : ℝ) < (2000 : ℝ) ^ ((3 : ℝ) / 10) := by
+    simpa using lt_rpow_div_nat (a := (127 / 13 : ℝ)) (b := (2000 : ℝ)) 3 10
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have hs2k_hi : (2000 : ℝ) ^ ((3 : ℝ) / 10) < (128 / 13 : ℝ) := by
     simpa using rpow_div_nat_lt (a := (2000 : ℝ)) (b := (128 / 13 : ℝ)) 3 10
       (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have hs20k_lo : (252 / 13 : ℝ) < (20000 : ℝ) ^ ((3 : ℝ) / 10) := by
-    simpa using lt_rpow_div_nat (a := (252 / 13 : ℝ)) (b := (20000 : ℝ)) 3 10
+  have hs20k_lo : (253 / 13 : ℝ) < (20000 : ℝ) ^ ((3 : ℝ) / 10) := by
+    simpa using lt_rpow_div_nat (a := (253 / 13 : ℝ)) (b := (20000 : ℝ)) 3 10
       (by norm_num) (by norm_num) (by omega) (by norm_num)
   have hs20k_hi : (20000 : ℝ) ^ ((3 : ℝ) / 10) < (254 / 13 : ℝ) := by
     simpa using rpow_div_nat_lt (a := (20000 : ℝ)) (b := (254 / 13 : ℝ)) 3 10
@@ -7290,9 +7291,9 @@ theorem paper_pennant_and_uncertainty_extra_bounds :
       (5 / 100 : ℝ) / (2683 : ℝ) ^ (1 / 5 : ℝ) < (104 / 10000 : ℝ)) ∧
     ((63 / 10000 : ℝ) < (5 / 100 : ℝ) / (29565 : ℝ) ^ (1 / 5 : ℝ) ∧
       (5 / 100 : ℝ) / (29565 : ℝ) ^ (1 / 5 : ℝ) < (65 / 10000 : ℝ)) ∧
-    ((54 / 10 : ℝ) < (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (5000 : ℝ) ^ (1 / 5 : ℝ)) ∧
-      (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (5000 : ℝ) ^ (1 / 5 : ℝ)) < (56 / 10 : ℝ)) ∧
-    ((78 / 10 : ℝ) < (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (30000 : ℝ) ^ (1 / 5 : ℝ)) ∧
+    ((545 / 100 : ℝ) < (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (5000 : ℝ) ^ (1 / 5 : ℝ)) ∧
+      (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (5000 : ℝ) ^ (1 / 5 : ℝ)) < (55 / 10 : ℝ)) ∧
+    ((785 / 100 : ℝ) < (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (30000 : ℝ) ^ (1 / 5 : ℝ)) ∧
       (1 / 10 : ℝ) / ((1 / 10 : ℝ) / (30000 : ℝ) ^ (1 / 5 : ℝ)) < (79 / 10 : ℝ)) ∧
     ((116 / 100 : ℝ) < (2667 / 1000 : ℝ) / (2294 / 1000 : ℝ) ∧
       (2667 / 1000 : ℝ) / (2294 / 1000 : ℝ) < (117 / 100 : ℝ)) ∧
@@ -7325,11 +7326,11 @@ theorem paper_pennant_and_uncertainty_extra_bounds :
     lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
   have h29565_hi : (29565 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) < (500 / 63 : ℝ) :=
     rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have h5k_lo : (54 / 10 : ℝ) < (5000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) :=
+  have h5k_lo : (545 / 100 : ℝ) < (5000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) :=
     lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have h5k_hi : (5000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) < (56 / 10 : ℝ) :=
+  have h5k_hi : (5000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) < (55 / 10 : ℝ) :=
     rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
-  have h30k_lo : (78 / 10 : ℝ) < (30000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) :=
+  have h30k_lo : (785 / 100 : ℝ) < (30000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) :=
     lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
   have h30k_hi : (30000 : ℝ) ^ (((1 : ℕ) : ℝ) / (5 : ℕ)) < (79 / 10 : ℝ) :=
     rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
@@ -7628,7 +7629,7 @@ theorem paper_pujols_williams_worked_examples :
       (((1 + (4938 : ℝ) / 8103) ^ (1 / 5 : ℝ) - 1) / ((4938 : ℝ) / 8103)) *
         ((914 / 10 : ℝ) / 8103 * 650) < (1205 / 1000 : ℝ)) ∧
     ((1015 / 1000 : ℝ) < Z_alpha (914 / 10 : ℝ) 8103 (1 / 2) ∧
-      Z_alpha (914 / 10 : ℝ) 8103 (1 / 2) < (1016 / 1000 : ℝ)) ∧
+      Z_alpha (914 / 10 : ℝ) 8103 (1 / 2) < (10155 / 10000 : ℝ)) ∧
     ((8865 / 10000 : ℝ) < Z_alpha (1013 / 10 : ℝ) 13041 (1 / 2) ∧
       Z_alpha (1013 / 10 : ℝ) 13041 (1 / 2) < (8875 / 10000 : ℝ)) ∧
     ((15105 / 1000 : ℝ) < Z_alpha (914 / 10 : ℝ) 8103 (1 / 5) ∧
@@ -8395,6 +8396,483 @@ theorem paper_rounding_and_checkpoint_examples :
     ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
       z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
     ⟨hg_thresh820_lo, hg_thresh820_hi⟩, hg_thresh_lt, hg_z_rise⟩
+
+/-! ### 15.18 Floored `Z_alpha`, Empirical Bayes Bounded-Rate Convergence, Direct SNR Ratio, Two-Way First-Order Rounding, Ohtani, & Remaining Appendix F/Sec. 6 Worked Examples -/
+
+/-- Eq. (4) (`eq:family`): floored `Z_alpha_floored W N 0 = W` unconditionally. -/
+theorem z_alpha_floored_zero (W N : ℝ) : Z_alpha_floored W N 0 = W := by
+  unfold Z_alpha_floored
+  exact z_alpha_zero W (max N 1)
+
+/-- Eq. (4) (`eq:family`): for `N ≥ 1`, `Z_alpha_floored W N 1 = W / N`. -/
+theorem z_alpha_floored_one {W N : ℝ} (hN : 1 ≤ N) : Z_alpha_floored W N 1 = W / N := by
+  rw [z_alpha_floored_of_one_le hN, z_alpha_one]
+
+/-- Eq. (4) (`eq:family`): for `W ≥ 0` and `N ≥ 1`, `Z_alpha_floored` is the weighted geometric
+mean `W^(1 - α) * (W / N)^α`. -/
+theorem z_alpha_floored_weighted_geom_mean {W N α : ℝ} (hW : 0 ≤ W) (hN : 1 ≤ N) :
+    Z_alpha_floored W N α = W ^ (1 - α) * (W / N) ^ α := by
+  rw [z_alpha_floored_of_one_le hN]
+  exact z_alpha_weighted_geom_mean hW (by linarith)
+
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): continuous derivative on `[1, ∞)` directly for the
+floored definition `Z_alpha_floored` of Eq. (4). -/
+theorem prop_alpha_floored_hasDerivWithinAt {W : ℝ → ℝ} {r_marg N α : ℝ}
+    (hW : HasDerivAt W r_marg N) (hN : 1 ≤ N) :
+    HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
+      (N ^ (-α) * (r_marg - α * (W N / N))) (Ici 1) N := by
+  exact ((prop_alpha_hasDerivAt (α := α) hW (by linarith : 0 < N)).hasDerivWithinAt (s := Ici 1)).congr
+    (fun _ hn => z_alpha_floored_of_one_le hn) (z_alpha_floored_of_one_le hN)
+
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): discrete-block threshold equivalence directly for
+`Z_alpha_floored` when `N ≥ 1` and `ΔN > 0`. -/
+theorem prop_alpha_floored_discrete_iff {W N ΔW ΔN α : ℝ} (hN : 1 ≤ N) (hΔN : 0 < ΔN) :
+    Z_alpha_floored (W + ΔW) (N + ΔN) α > Z_alpha_floored W N α ↔
+      ΔW / ΔN > (((1 + ΔN / N) ^ α - 1) / (ΔN / N)) * (W / N) := by
+  rw [z_alpha_floored_of_one_le (by linarith : 1 ≤ N + ΔN), z_alpha_floored_of_one_le hN]
+  exact prop_alpha_discrete_iff (by linarith) hΔN
+
+/-- Sec. 1 Eq. (3): exact difference `r_EB - W/N = N₀ (r₀ - W/N) / (N + N₀)`. -/
+theorem r_EB_sub_rate_eq {W N N₀ r₀ : ℝ} (hN : 0 < N) (hN₀ : 0 ≤ N₀) :
+    r_EB W N N₀ r₀ - W / N = N₀ * (r₀ - W / N) / (N + N₀) := by
+  have hsum : N + N₀ ≠ 0 := (by linarith : 0 < N + N₀).ne'
+  unfold r_EB
+  field_simp [hN.ne', hsum]
+  ring
+
+/-- Sec. 1 (`sec:intro`): for any career whose rate `W(N)/N` stays bounded as `N → ∞`,
+`r_EB - W(N)/N → 0` (even without assuming `W(N)/N` converges). -/
+theorem r_EB_sub_rate_tendsto_zero {W : ℝ → ℝ} {N₀ r₀ M : ℝ} (hN₀ : 0 ≤ N₀)
+    (hM : ∀ᶠ N : ℝ in atTop, |W N / N| ≤ M) :
+    Tendsto (fun N => r_EB (W N) N N₀ r₀ - W N / N) atTop (𝓝 0) := by
+  let C : ℝ := N₀ * (|r₀| + M)
+  have hbound : ∀ᶠ N : ℝ in atTop, ‖r_EB (W N) N N₀ r₀ - W N / N‖ ≤ C / N := by
+    filter_upwards [hM, eventually_gt_atTop (0 : ℝ)] with N hMN hN
+    rw [r_EB_sub_rate_eq hN hN₀, Real.norm_eq_abs, abs_div, abs_mul, abs_of_nonneg hN₀,
+        abs_of_pos (by linarith : 0 < N + N₀)]
+    have hnum : N₀ * |r₀ - W N / N| ≤ C := by
+      refine mul_le_mul_of_nonneg_left ?_ hN₀
+      exact (abs_sub r₀ (W N / N)).trans (by linarith [hMN])
+    have hCnn : 0 ≤ C := by
+      have hMnn : 0 ≤ M := (abs_nonneg _).trans hMN
+      dsimp [C]; positivity
+    calc N₀ * |r₀ - W N / N| / (N + N₀)
+        ≤ C / (N + N₀) := div_le_div_of_nonneg_right hnum (by linarith)
+      _ ≤ C / N := div_le_div_of_nonneg_left hCnn hN (by linarith)
+  have htend : Tendsto (fun N : ℝ => C / N) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  exact squeeze_zero_norm' hbound htend
+
+section FrequentistSNR
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+
+/-- Proposition 3 (`prop:frequentist`, Eq. 8): direct signal-to-noise ratio `E[Z_α]/SD(Z_α) = r√n/σ`
+on the random per-event values `w : Fin n → Ω → ℝ`. -/
+theorem prop_frequentist_random_snr {n : ℕ} (hn : 0 < n) (w : Fin n → Ω → ℝ)
+    {r σ α : ℝ} (hσ : 0 < σ) (hL2 : ∀ i, MemLp (w i) 2 μ)
+    (hmean : ∀ i, ∫ ω, w i ω ∂μ = r)
+    (hvar : ∀ i, variance (w i) μ = σ ^ 2)
+    (huncorr : ∀ i j, i ≠ j → cov[w i, w j; μ] = 0) :
+    (∫ ω, Z_alpha (∑ i, w i ω) (n : ℝ) α ∂μ) /
+      Real.sqrt (variance (fun ω => Z_alpha (∑ i, w i ω) (n : ℝ) α) μ) =
+      r * Real.sqrt (n : ℝ) / σ := by
+  have hint : ∀ i, Integrable (w i) μ := fun i => (hL2 i).integrable one_le_two
+  rw [prop_frequentist_mean hn w hint hmean, prop_frequentist_sd hn w hσ hL2 hvar huncorr]
+  exact prop_frequentist_snr hσ.ne' (Nat.cast_pos.mpr hn)
+
+end FrequentistSNR
+
+/-- Section 6 & Appendix H (`app:uncert`): first-order directional rounding bound for `Z_{α,2D}`
+away from the cancellation locus `I_twoway = 0` across all orthants:
+`|Df(W)(δ₁, δ₂)| ≤ ((|W_pos|/PA)^(γ-1) |Z|^(1-γ)) |δ₁| + ((|W_pitch|/BF)^(γ-1) |Z|^(1-γ)) |δ₂|`. -/
+theorem app_h_twoway_first_order_bound {W_pos PA W_pitch BF α δ₁ δ₂ : ℝ}
+    (h0 : 0 < α) (h1 : α < 1) (hPA : 0 < PA) (hBF : 0 < BF)
+    (hI : I_twoway W_pos PA W_pitch BF α ≠ 0) :
+    let D : ℝ := |Z_twoway W_pos PA W_pitch BF α|
+    let g₁ : ℝ := (|W_pos| / PA) ^ (gamma α - 1) * D ^ (1 - gamma α)
+    let g₂ : ℝ := (|W_pitch| / BF) ^ (gamma α - 1) * D ^ (1 - gamma α)
+    |fderiv ℝ (fun w : ℝ × ℝ => Z_twoway w.1 PA w.2 BF α) (W_pos, W_pitch) (δ₁, δ₂)| ≤
+      g₁ * |δ₁| + g₂ * |δ₂| := by
+  intro D g₁ g₂
+  rw [(Z_twoway_hasFDerivAt h0 h1 hPA hBF hI).fderiv]
+  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.coe_smul', Pi.smul_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', smul_eq_mul]
+  have hg1a : 0 ≤ (|W_pos| / PA) ^ (gamma α - 1) := by positivity
+  have hg1b : 0 ≤ D ^ (1 - gamma α) := by positivity
+  have hg2 : 0 ≤ g₂ := by dsimp [g₂]; positivity
+  calc |g₁ * δ₁ + g₂ * δ₂|
+      ≤ |g₁ * δ₁| + |g₂ * δ₂| := abs_add_le _ _
+    _ = g₁ * |δ₁| + g₂ * |δ₂| := by
+        rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hg1a, abs_of_nonneg hg1b,
+          abs_of_nonneg hg2]
+
+/-- Section 6.4 (`sec:twoway_empirical`): Shohei Ohtani (`38.4 WAR` in `4,947 PA`, `19.4 WAR` in
+`2,479 BF`) has batting and pitching rates differing by less than `1%`, coordinate scores
+`Z_{1/5, pos} ≈ 7.01` and `Z_{1/5, pitch} ≈ 4.06`, and both pooled (`Z_{1/5, pool}`) and
+two-coordinate (`Z_{1/5, 2D}`) percentage boosts equal to `+38.8%` (with `Z_pool < Z_{2D}`). -/
+theorem paper_ohtani_worked_example :
+    (|(194 / 10 : ℝ) / 2479 - (384 / 10 : ℝ) / 4947| / ((384 / 10 : ℝ) / 4947) < (1 / 100 : ℝ)) ∧
+    (|(194 / 10 : ℝ) / 2479 - (384 / 10 : ℝ) / 4947| / ((194 / 10 : ℝ) / 2479) < (1 / 100 : ℝ)) ∧
+    ((7005 / 1000 : ℝ) < Z_alpha (384 / 10) 4947 (1 / 5) ∧
+      Z_alpha (384 / 10) 4947 (1 / 5) < (7015 / 1000 : ℝ)) ∧
+    ((4055 / 1000 : ℝ) < Z_alpha (194 / 10) 2479 (1 / 5) ∧
+      Z_alpha (194 / 10) 2479 (1 / 5) < (4065 / 1000 : ℝ)) ∧
+    ((3875 / 10000 : ℝ) < (Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+        Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) ∧
+      (Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+        Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) < (3885 / 10000 : ℝ)) ∧
+    ((3875 / 10000 : ℝ) < (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+        Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) ∧
+      (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+        Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) < (3885 / 10000 : ℝ)) ∧
+    Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) <
+      Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 5) := by
+  have h5_eq : (1 / 5 : ℝ) = ((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) := by norm_num
+  have hZ1_pos : (0 : ℝ) < Z_alpha (384 / 10) 4947 (1 / 5) := by unfold Z_alpha; positivity
+  have hZ2_pos : (0 : ℝ) < Z_alpha (194 / 10) 2479 (1 / 5) := by unfold Z_alpha; positivity
+  have hZ1_lo := z_fifth_gt (W := 384 / 10) (N := 4947) (l := 7005 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hZ1_hi := z_fifth_lt (W := 384 / 10) (N := 4947) (u := 7015 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hZ2_lo := z_fifth_gt (W := 194 / 10) (N := 2479) (l := 4055 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hZ2_hi := z_fifth_lt (W := 194 / 10) (N := 2479) (u := 4065 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hZ2_le_Z1 : Z_alpha (194 / 10) 2479 (1 / 5) ≤ Z_alpha (384 / 10) 4947 (1 / 5) := by
+    linarith only [hZ1_lo, hZ2_hi]
+  have hpool_eq : (Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+      Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) =
+      (((384 / 10 : ℝ) + 194 / 10) / (384 / 10)) /
+        ((1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ)) - 1 := by
+    unfold Z_pool Z_alpha
+    have hrat : ((4947 : ℝ) + 2479) ^ (1 / 5 : ℝ) =
+        (4947 : ℝ) ^ (1 / 5 : ℝ) * (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) := by
+      rw [← Real.mul_rpow (by norm_num) (by norm_num)]
+      congr 1; ring
+    rw [hrat]
+    have hp1 : (4947 : ℝ) ^ (1 / 5 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos (by norm_num) _).ne'
+    have hp2 : (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) ≠ 0 :=
+      (Real.rpow_pos_of_pos (by norm_num) _).ne'
+    field_simp [hp1, hp2]
+  have hden_lo : (10846 / 10000 : ℝ) < (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) := by
+    rw [h5_eq]; exact lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hden_hi : (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) < (10847 / 10000 : ℝ) := by
+    rw [h5_eq]; exact rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hden_pos : 0 < (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) := Real.rpow_pos_of_pos (by norm_num) _
+  have hpool_lo : (3875 / 10000 : ℝ) < (Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+      Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) := by
+    rw [hpool_eq]
+    have h1' : (13875 / 10000 : ℝ) < (((384 / 10 : ℝ) + 194 / 10) / (384 / 10)) /
+        (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) := by
+      rw [lt_div_iff₀ hden_pos]
+      have hm := mul_lt_mul_of_pos_left hden_hi (by norm_num : (0 : ℝ) < 13875 / 10000)
+      linarith only [hm, show (13875 / 10000 : ℝ) * (10847 / 10000) <
+        ((384 / 10 : ℝ) + 194 / 10) / (384 / 10) by norm_num]
+    linarith only [h1']
+  have hpool_hi : (Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+      Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) < (3885 / 10000 : ℝ) := by
+    rw [hpool_eq]
+    have h1' : (((384 / 10 : ℝ) + 194 / 10) / (384 / 10)) /
+        (1 + (2479 : ℝ) / 4947) ^ (1 / 5 : ℝ) < (13885 / 10000 : ℝ) := by
+      rw [div_lt_iff₀ hden_pos]
+      have hm := mul_lt_mul_of_pos_left hden_lo (by norm_num : (0 : ℝ) < 13885 / 10000)
+      linarith only [hm, show ((384 / 10 : ℝ) + 194 / 10) / (384 / 10) <
+        (13885 / 10000 : ℝ) * (10846 / 10000) by norm_num]
+    linarith only [h1']
+  have hr2d_exact := (twoway_pos_ratio_exact (W₁ := 384 / 10) (N₁ := 4947)
+    (W₂ := 194 / 10) (N₂ := 2479) (α := 1 / 5) (by norm_num) (by norm_num) (by norm_num)
+    hZ1_pos hZ2_pos.le hZ2_le_Z1).1
+  have hg5 : gamma (1 / 5 : ℝ) = 5 / 4 := by unfold gamma; norm_num
+  have h1g5 : (1 : ℝ) / gamma (1 / 5 : ℝ) = 4 / 5 := by rw [hg5]; norm_num
+  have hρ_eq : Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5) =
+      ((194 / 10 : ℝ) / (384 / 10)) * ((4947 : ℝ) / 2479) ^ (1 / 5 : ℝ) := by
+    unfold Z_alpha
+    rw [Real.div_rpow (by norm_num) (by norm_num)]
+    have hp1 : (4947 : ℝ) ^ (1 / 5 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos (by norm_num) _).ne'
+    have hp2 : (2479 : ℝ) ^ (1 / 5 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos (by norm_num) _).ne'
+    field_simp [hp1, hp2]
+  have hy_lo : (11481 / 10000 : ℝ) < ((4947 : ℝ) / 2479) ^ (1 / 5 : ℝ) := by
+    rw [h5_eq]; exact lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hy_hi : ((4947 : ℝ) / 2479) ^ (1 / 5 : ℝ) < (11482 / 10000 : ℝ) := by
+    rw [h5_eq]; exact rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hρ_lo : ((194 / 10 : ℝ) / (384 / 10)) * (11481 / 10000 : ℝ) <
+      Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5) := by
+    rw [hρ_eq]
+    exact mul_lt_mul_of_pos_left hy_lo (by norm_num)
+  have hρ_hi : Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5) <
+      ((194 / 10 : ℝ) / (384 / 10)) * (11482 / 10000 : ℝ) := by
+    rw [hρ_eq]
+    exact mul_lt_mul_of_pos_left hy_hi (by norm_num)
+  have hρ_pow_lo : (5061 / 10000 : ℝ) <
+      (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5) := by
+    rw [hg5, show (5 / 4 : ℝ) = ((5 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num]
+    calc (5061 / 10000 : ℝ)
+        < (((194 / 10 : ℝ) / (384 / 10)) * (11481 / 10000 : ℝ)) ^ (((5 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) :=
+          lt_rpow_div_nat 5 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+      _ < _ := Real.rpow_lt_rpow (by norm_num) hρ_lo (by norm_num)
+  have hρ_pow_hi :
+      (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5) <
+        (5063 / 10000 : ℝ) := by
+    rw [hg5, show (5 / 4 : ℝ) = ((5 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num]
+    calc (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^
+          (((5 : ℕ) : ℝ) / ((4 : ℕ) : ℝ))
+        < (((194 / 10 : ℝ) / (384 / 10)) * (11482 / 10000 : ℝ)) ^ (((5 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) :=
+          Real.rpow_lt_rpow (div_nonneg hZ2_pos.le hZ1_pos.le) hρ_hi (by norm_num)
+      _ < (5063 / 10000 : ℝ) :=
+          rpow_div_nat_lt 5 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hfac_lo : (13875 / 10000 : ℝ) <
+      (1 + (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5)) ^
+        (1 / gamma (1 / 5)) := by
+    rw [h1g5, show (4 / 5 : ℝ) = ((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) by norm_num]
+    calc (13875 / 10000 : ℝ)
+        < (1 + (5061 / 10000 : ℝ)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          lt_rpow_div_nat 4 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+      _ < _ := Real.rpow_lt_rpow (by norm_num) (by linarith only [hρ_pow_lo]) (by norm_num)
+  have hfac_hi :
+      (1 + (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5)) ^
+        (1 / gamma (1 / 5)) < (13885 / 10000 : ℝ) := by
+    rw [h1g5, show (4 / 5 : ℝ) = ((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ) by norm_num]
+    calc (1 + (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5)) ^
+          (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ))
+        < (1 + (5063 / 10000 : ℝ)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          Real.rpow_lt_rpow (by positivity) (by linarith only [hρ_pow_hi]) (by norm_num)
+      _ < (13885 / 10000 : ℝ) :=
+          rpow_div_nat_lt 4 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hr2d_boost : (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 5) -
+      Z_alpha (384 / 10) 4947 (1 / 5)) / Z_alpha (384 / 10) 4947 (1 / 5) =
+      (1 + (Z_alpha (194 / 10) 2479 (1 / 5) / Z_alpha (384 / 10) 4947 (1 / 5)) ^ gamma (1 / 5)) ^
+        (1 / gamma (1 / 5)) - 1 := by
+    rw [hr2d_exact, sub_div, mul_div_cancel_left₀ _ hZ1_pos.ne', div_self hZ1_pos.ne']
+  have hlt_radon : Z_pool (384 / 10) 4947 (194 / 10) 2479 (1 / 5) <
+      Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 5) := by
+    have hle := twoway_ge_zpool_all_alpha (W_pos := 384 / 10) (PA := 4947)
+      (W_pitch := 194 / 10) (BF := 2479) (α := 1 / 5)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    refine lt_of_le_of_ne hle fun heq => ?_
+    have hrate := (twoway_eq_zpool_iff (W_pos := 384 / 10) (PA := 4947)
+      (W_pitch := 194 / 10) (BF := 2479) (α := 1 / 5)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)).mp heq.symm
+    norm_num at hrate
+  refine ⟨by norm_num, by norm_num, ⟨hZ1_lo, hZ1_hi⟩, ⟨hZ2_lo, hZ2_hi⟩,
+    ⟨hpool_lo, hpool_hi⟩, ⟨by rw [hr2d_boost]; linarith only [hfac_lo],
+      by rw [hr2d_boost]; linarith only [hfac_hi]⟩, hlt_radon⟩
+
+/-- Appendix F (`app:units`): Paul Skenes, Dwight Gooden, and Tim Lincecum checkpoint
+arithmetic and Lincecum's decline-phase Proposition 1 decrease. -/
+theorem paper_skenes_gooden_lincecum_examples :
+    -- Paul Skenes (17.1 WAR in 1,959 BF)
+    ((7155 / 1000 : ℝ) < (171 / 10 : ℝ) / 1959 * 820 ∧
+      (171 / 10 : ℝ) / 1959 * 820 < (7165 / 1000 : ℝ)) ∧
+    ((3855 / 10000 : ℝ) < Z_alpha (171 / 10) 1959 (1 / 2) ∧
+      Z_alpha (171 / 10) 1959 (1 / 2) < (3865 / 10000 : ℝ)) ∧
+    ((3745 / 1000 : ℝ) < Z_alpha (171 / 10) 1959 (1 / 5) ∧
+      Z_alpha (171 / 10) 1959 (1 / 5) < (3755 / 1000 : ℝ)) ∧
+    -- Dwight Gooden (1984-85 rate, 5-yr checkpoint, and final summed vs published career)
+    ((7465 / 1000 : ℝ) < (177 / 10 : ℝ) / 1944 * 820 ∧
+      (177 / 10 : ℝ) / 1944 * 820 < (7475 / 1000 : ℝ)) ∧
+    ((4265 / 10000 : ℝ) < Z_alpha (293 / 10) 4718 (1 / 2) ∧
+      Z_alpha (293 / 10) 4718 (1 / 2) < (4275 / 10000 : ℝ)) ∧
+    ((4465 / 10000 : ℝ) < Z_alpha (484 / 10) 11705 (1 / 2) ∧
+      Z_alpha (484 / 10) 11705 (1 / 2) < (4475 / 10000 : ℝ)) ∧
+    ((4455 / 10000 : ℝ) < Z_alpha (482 / 10) 11705 (1 / 2) ∧
+      Z_alpha (482 / 10) 11705 (1 / 2) < (4465 / 10000 : ℝ)) ∧
+    -- Tim Lincecum (3-yr, 5-yr peak, and 5-yr decline block totaling -4.6 WAR in 2,872 BF)
+    ((3525 / 10000 : ℝ) < Z_alpha (175 / 10) 2451 (1 / 2) ∧
+      Z_alpha (175 / 10) 2451 (1 / 2) < (3535 / 10000 : ℝ)) ∧
+    ((4725 / 1000 : ℝ) < (245 / 10 : ℝ) / 4248 * 820 ∧
+      (245 / 10 : ℝ) / 4248 * 820 < (4735 / 1000 : ℝ)) ∧
+    ((3755 / 10000 : ℝ) < Z_alpha (245 / 10) 4248 (1 / 2) ∧
+      Z_alpha (245 / 10) 4248 (1 / 2) < (3765 / 10000 : ℝ)) ∧
+    ((245 / 10 : ℝ) + (-(46 / 10)) = 199 / 10 ∧ (4248 : ℕ) + 2872 = 7120) ∧
+    ((2355 / 10000 : ℝ) < Z_alpha (199 / 10) 7120 (1 / 2) ∧
+      Z_alpha (199 / 10) 7120 (1 / 2) < (2365 / 10000 : ℝ)) ∧
+    Z_alpha ((245 / 10 : ℝ) + (-(46 / 10) / 2872) * 2872) (4248 + 2872) (1 / 2) <
+      Z_alpha (245 / 10) 4248 (1 / 2) := by
+  have hlin_dec := prop_alpha_discrete_nonpos_lt (W := (245 / 10 : ℝ)) (N := 4248)
+    (ΔN := 2872) (α := 1 / 2) (r_marg := -(46 / 10) / 2872)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  refine ⟨⟨by norm_num, by norm_num⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨z_fifth_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_fifth_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨by norm_num, by norm_num⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨by norm_num, by norm_num⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    ⟨by norm_num, by norm_num⟩,
+    ⟨z_half_gt (by norm_num) (by norm_num) (by norm_num) (by norm_num),
+      z_half_lt (by norm_num) (by norm_num) (by norm_num) (by norm_num)⟩,
+    hlin_dec⟩
+
+/-- Section 6 & 6.1 (`sec:empirical`, `sec:hitters`):
+* Ruth (`162.3 WAR`, `10,628 PA`) vs. Bonds (`162.8 WAR`, `12,606 PA`): `1,978` PA difference,
+  `Z_{1/5}` scores `25.41` vs. `24.63` (gap `0.78`);
+* Josh Gibson (`41.1 WAR` in `2,683 PA`, `-0.2 WAR` in `10 BF`): unified `Z_{1/5, 2D} ≈ 8.44`
+  and first-order `±0.05 WAR` rounding sensitivity `≈ 0.021` (in `(0.0213, 0.0215)`). -/
+theorem paper_ruth_bonds_z_fifth_and_gibson_bound :
+    ((12606 : ℕ) - 10628 = 1978) ∧
+    ((25410 / 1000 : ℝ) < Z_alpha (1623 / 10) 10628 (1 / 5) ∧
+      Z_alpha (1623 / 10) 10628 (1 / 5) < (25415 / 1000 : ℝ)) ∧
+    ((24630 / 1000 : ℝ) < Z_alpha (1628 / 10) 12606 (1 / 5) ∧
+      Z_alpha (1628 / 10) 12606 (1 / 5) < (24635 / 1000 : ℝ)) ∧
+    ((775 / 1000 : ℝ) < Z_alpha (1623 / 10) 10628 (1 / 5) - Z_alpha (1628 / 10) 12606 (1 / 5) ∧
+      Z_alpha (1623 / 10) 10628 (1 / 5) - Z_alpha (1628 / 10) 12606 (1 / 5) < (785 / 1000 : ℝ)) ∧
+    ((8435 / 1000 : ℝ) < Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) ∧
+      Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) < (8445 / 1000 : ℝ)) ∧
+    (let Z := |Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)|
+     let rb := (5 / 100 : ℝ) *
+       (((|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) +
+         (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1)) * Z ^ (1 - gamma (1 / 5)))
+     (213 / 10000 : ℝ) < rb ∧ rb < (215 / 10000 : ℝ)) := by
+  have hr_lo := z_fifth_gt (W := 1623 / 10) (N := 10628) (l := 25410 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hr_hi := z_fifth_lt (W := 1623 / 10) (N := 10628) (u := 25415 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hb_lo := z_fifth_gt (W := 1628 / 10) (N := 12606) (l := 24630 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hb_hi := z_fifth_lt (W := 1628 / 10) (N := 12606) (u := 24635 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  -- Gibson I_1, I_2, and I = I_1 - I_2
+  have hg5 : gamma (1 / 5 : ℝ) = 5 / 4 := by unfold gamma; norm_num
+  have h1g5 : (1 : ℝ) / gamma (1 / 5 : ℝ) = 4 / 5 := by rw [hg5]; norm_num
+  have hI1_eq : signedPow (411 / 10 : ℝ) (gamma (1 / 5)) / (2683 : ℝ) ^ (gamma (1 / 5) - 1) =
+      ((411 / 10 : ℝ) ^ (5 : ℕ) / 2683) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) := by
+    rw [hg5, signedPow_nonneg (by norm_num) (by norm_num), show (5 / 4 : ℝ) - 1 = 1 / 4 by norm_num]
+    have hpow : (411 / 10 : ℝ) ^ (5 / 4 : ℝ) = ((411 / 10 : ℝ) ^ (5 : ℕ)) ^ (1 / 4 : ℝ) := by
+      rw [← Real.rpow_natCast (411 / 10 : ℝ) 5, ← Real.rpow_mul (by norm_num)]
+      norm_num
+    rw [hpow, ← Real.div_rpow (by positivity) (by norm_num)]
+    norm_num
+  have hI2_eq : signedPow (-(2 / 10 : ℝ)) (gamma (1 / 5)) / (10 : ℝ) ^ (gamma (1 / 5) - 1) =
+      -(((2 / 10 : ℝ) ^ (5 : ℕ) / 10) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ))) := by
+    rw [hg5, signedPow_neg (by norm_num), show (5 / 4 : ℝ) - 1 = 1 / 4 by norm_num, neg_neg]
+    have hpow : (2 / 10 : ℝ) ^ (5 / 4 : ℝ) = ((2 / 10 : ℝ) ^ (5 : ℕ)) ^ (1 / 4 : ℝ) := by
+      rw [← Real.rpow_natCast (2 / 10 : ℝ) 5, ← Real.rpow_mul (by norm_num)]
+      norm_num
+    rw [hpow, neg_div, ← Real.div_rpow (by positivity) (by norm_num)]
+    norm_num
+  have hI1_lo : (14455 / 1000 : ℝ) <
+      signedPow (411 / 10 : ℝ) (gamma (1 / 5)) / (2683 : ℝ) ^ (gamma (1 / 5) - 1) := by
+    rw [hI1_eq]
+    exact lt_rpow_div_nat 1 4 (by norm_num) (by positivity) (by omega) (by norm_num)
+  have hI1_hi :
+      signedPow (411 / 10 : ℝ) (gamma (1 / 5)) / (2683 : ℝ) ^ (gamma (1 / 5) - 1) <
+        (14460 / 1000 : ℝ) := by
+    rw [hI1_eq]
+    exact rpow_div_nat_lt 1 4 (by positivity) (by norm_num) (by omega) (by norm_num)
+  have hI2_lo : -((76 / 1000 : ℝ)) <
+      signedPow (-(2 / 10 : ℝ)) (gamma (1 / 5)) / (10 : ℝ) ^ (gamma (1 / 5) - 1) := by
+    rw [hI2_eq, neg_lt_neg_iff]
+    exact rpow_div_nat_lt 1 4 (by positivity) (by norm_num) (by omega) (by norm_num)
+  have hI2_hi :
+      signedPow (-(2 / 10 : ℝ)) (gamma (1 / 5)) / (10 : ℝ) ^ (gamma (1 / 5) - 1) <
+        -(75 / 1000 : ℝ) := by
+    rw [hI2_eq, neg_lt_neg_iff]
+    exact lt_rpow_div_nat 1 4 (by norm_num) (by positivity) (by omega) (by norm_num)
+  have hI_lo : (14379 / 1000 : ℝ) < I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) := by
+    unfold I_twoway; linarith only [hI1_lo, hI2_lo]
+  have hI_hi : I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) < (14385 / 1000 : ℝ) := by
+    unfold I_twoway; linarith only [hI1_hi, hI2_hi]
+  have hI_pos : 0 < I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) := by linarith only [hI_lo]
+  have hZ_eq : Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) =
+      (I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) := by
+    unfold Z_twoway
+    rw [signedPow_nonneg hI_pos.le (by rw [h1g5]; norm_num), h1g5]
+    norm_num
+  have hZ_lo : (8435 / 1000 : ℝ) < Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) := by
+    rw [hZ_eq]
+    calc (8435 / 1000 : ℝ)
+        < (14379 / 1000 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          lt_rpow_div_nat 4 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+      _ < _ := Real.rpow_lt_rpow (by norm_num) hI_lo (by norm_num)
+  have hZ_hi : Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) < (8445 / 1000 : ℝ) := by
+    rw [hZ_eq]
+    calc (I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ))
+        < (14385 / 1000 : ℝ) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          Real.rpow_lt_rpow hI_pos.le hI_hi (by norm_num)
+      _ < (8445 / 1000 : ℝ) :=
+          rpow_div_nat_lt 4 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  refine ⟨by norm_num, ⟨hr_lo, hr_hi⟩, ⟨hb_lo, hb_hi⟩, ⟨by linarith only [hr_lo, hb_hi],
+    by linarith only [hr_hi, hb_lo]⟩, ⟨hZ_lo, hZ_hi⟩, ?_⟩
+  dsimp only
+  have hZ_pos : 0 < Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5) := by linarith only [hZ_lo]
+  rw [abs_of_pos hZ_pos]
+  have hZpow_eq : (Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (1 - gamma (1 / 5)) =
+      ((I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)))⁻¹ := by
+    rw [hZ_eq, ← Real.rpow_mul hI_pos.le, hg5]
+    have hexp : (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) * (1 - 5 / 4) =
+        -(((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) := by norm_num
+    rw [hexp, Real.rpow_neg hI_pos.le]
+  have hI_15_lo : (1703 / 1000 : ℝ) <
+      (I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) := by
+    calc (1703 / 1000 : ℝ)
+        < (14379 / 1000 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          lt_rpow_div_nat 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+      _ < _ := Real.rpow_lt_rpow (by norm_num) hI_lo (by norm_num)
+  have hI_15_hi :
+      (I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) <
+        (1705 / 1000 : ℝ) := by
+    calc (I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ))
+        < (14385 / 1000 : ℝ) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          Real.rpow_lt_rpow hI_pos.le hI_hi (by norm_num)
+      _ < (1705 / 1000 : ℝ) :=
+          rpow_div_nat_lt 1 5 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hc1_lo : (351 / 1000 : ℝ) < (|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) := by
+    rw [hg5, show (5 / 4 : ℝ) - 1 = ((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num,
+        abs_of_pos (by norm_num)]
+    exact lt_rpow_div_nat 1 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hc1_hi : (|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) < (353 / 1000 : ℝ) := by
+    rw [hg5, show (5 / 4 : ℝ) - 1 = ((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num,
+        abs_of_pos (by norm_num)]
+    exact rpow_div_nat_lt 1 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hc2_lo : (376 / 1000 : ℝ) < (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1) := by
+    rw [hg5, show (5 / 4 : ℝ) - 1 = ((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num,
+        abs_neg, abs_of_pos (by norm_num)]
+    exact lt_rpow_div_nat 1 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hc2_hi : (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1) < (377 / 1000 : ℝ) := by
+    rw [hg5, show (5 / 4 : ℝ) - 1 = ((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ) by norm_num,
+        abs_neg, abs_of_pos (by norm_num)]
+    exact rpow_div_nat_lt 1 4 (by norm_num) (by norm_num) (by omega) (by norm_num)
+  have hinv_lo : (1000 / 1705 : ℝ) <
+      ((I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)))⁻¹ := by
+    rw [← one_div, show (1000 / 1705 : ℝ) = 1 / (1705 / 1000) by norm_num]
+    exact one_div_lt_one_div_of_lt (by positivity) hI_15_hi
+  have hinv_hi :
+      ((I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)))⁻¹ <
+        (1000 / 1703 : ℝ) := by
+    rw [← one_div, show (1000 / 1703 : ℝ) = 1 / (1703 / 1000) by norm_num]
+    exact one_div_lt_one_div_of_lt (by positivity) hI_15_lo
+  rw [hZpow_eq]
+  have hprod_lo : (727 / 1000 : ℝ) * (1000 / 1705 : ℝ) <
+      ((|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) +
+        (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1)) *
+      ((I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)))⁻¹ := by
+    have hsum_lo : (727 / 1000 : ℝ) <
+        (|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) +
+        (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1) := by linarith only [hc1_lo, hc2_lo]
+    exact mul_lt_mul' hsum_lo.le hinv_lo (by norm_num) (by positivity)
+  have hprod_hi :
+      ((|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) +
+        (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1)) *
+      ((I_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)) ^ (((1 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)))⁻¹ <
+      (730 / 1000 : ℝ) * (1000 / 1703 : ℝ) := by
+    have hsum_hi :
+        (|(411 / 10 : ℝ)| / 2683) ^ (gamma (1 / 5) - 1) +
+        (|(-(2 / 10 : ℝ))| / 10) ^ (gamma (1 / 5) - 1) < (730 / 1000 : ℝ) := by
+      linarith only [hc1_hi, hc2_hi]
+    exact mul_lt_mul' hsum_hi.le hinv_hi (by positivity) (by positivity)
+  refine ⟨by linarith only [hprod_lo, show (213 / 10000 : ℝ) < (5 / 100 : ℝ) * ((727 / 1000 : ℝ) * (1000 / 1705 : ℝ)) by norm_num],
+    by linarith only [hprod_hi, show (5 / 100 : ℝ) * ((730 / 1000 : ℝ) * (1000 / 1703 : ℝ)) < (215 / 10000 : ℝ) by norm_num]⟩
 
 end ZwarProofs
 
