@@ -8874,5 +8874,1334 @@ theorem paper_ruth_bonds_z_fifth_and_gibson_bound :
   refine ⟨by linarith only [hprod_lo, show (213 / 10000 : ℝ) < (5 / 100 : ℝ) * ((727 / 1000 : ℝ) * (1000 / 1705 : ℝ)) by norm_num],
     by linarith only [hprod_hi, show (5 / 100 : ℝ) * ((730 / 1000 : ℝ) * (1000 / 1703 : ℝ)) < (215 / 10000 : ℝ) by norm_num]⟩
 
+/-! ### 15.19 Exact χ²_2 Survival Formula, Null-Calibration Existence & Shrinkage Brackets, Multi-Season Concurrent Two-Way Bound, and Completeness Specializations -/
+
+/-- Appendix B (`app:twoway`, Null calibration): exact `χ²_2` tail survival probability for two
+independent centered Gaussian coordinates of variance `v > 0`:
+`P((Z₁² + Z₂²)/σ² ≥ t) = exp(-t σ² / (2 v))` for every `σ > 0` and `t ≥ 0`. -/
+theorem chi2_two_survival_eq (v : ℝ≥0) (hv : v ≠ 0) {σ t : ℝ} (hσ : 0 < σ) (ht : 0 ≤ t) :
+    (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} =
+      ENNReal.ofReal (Real.exp (-t * σ ^ 2 / (2 * (v : ℝ)))) := by
+  have hv_pos : (0 : ℝ) < (v : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv)
+  let s : Set (ℝ × ℝ) := {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2}
+  have hs_meas : MeasurableSet s :=
+    measurableSet_le measurable_const
+      (((measurable_fst.pow_const 2).add (measurable_snd.pow_const 2)).div_const _)
+  have hprod_wd : (gaussianReal 0 v).prod (gaussianReal 0 v) =
+      volume.withDensity (fun p : ℝ × ℝ => gaussianPDF 0 v p.1 * gaussianPDF 0 v p.2) := by
+    rw [gaussianReal_of_var_ne_zero 0 hv,
+        prod_withDensity (measurable_gaussianPDF 0 v) (measurable_gaussianPDF 0 v)]
+    rfl
+  rw [hprod_wd, withDensity_apply _ hs_meas]
+  have h_prod_pdf : ∀ p : ℝ × ℝ,
+      gaussianPDFReal 0 v p.1 * gaussianPDFReal 0 v p.2 =
+        (2 * π * (v : ℝ))⁻¹ * Real.exp (-(p.1 ^ 2 + p.2 ^ 2) / (2 * (v : ℝ))) := by
+    intro p
+    rw [gaussianPDFReal_def]
+    simp only [sub_zero]
+    rw [mul_mul_mul_comm, ← mul_inv, ← Real.sqrt_mul (by positivity),
+        Real.sqrt_mul_self (by positivity), ← Real.exp_add,
+        show -p.1 ^ 2 / (2 * (v : ℝ)) + -p.2 ^ 2 / (2 * (v : ℝ)) =
+          -(p.1 ^ 2 + p.2 ^ 2) / (2 * (v : ℝ)) by ring]
+  have hf_eq : (fun p : ℝ × ℝ => gaussianPDF 0 v p.1 * gaussianPDF 0 v p.2) =
+      fun p => ENNReal.ofReal ((2 * π * (v : ℝ))⁻¹ * Real.exp (-(p.1 ^ 2 + p.2 ^ 2) / (2 * (v : ℝ)))) := by
+    ext p
+    change ENNReal.ofReal (gaussianPDFReal 0 v p.1) * ENNReal.ofReal (gaussianPDFReal 0 v p.2) = _
+    rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg 0 v p.1), h_prod_pdf p]
+  have hint_prod : Integrable (fun p : ℝ × ℝ =>
+      (2 * π * (v : ℝ))⁻¹ * Real.exp (-(p.1 ^ 2 + p.2 ^ 2) / (2 * (v : ℝ)))) volume := by
+    have h := (integrable_gaussianPDFReal 0 v).mul_prod (integrable_gaussianPDFReal 0 v)
+    convert h using 1
+    ext p; exact (h_prod_pdf p).symm
+  rw [hf_eq, ← ofReal_integral_eq_lintegral_ofReal hint_prod.integrableOn
+      (ae_of_all _ fun _ => by positivity)]
+  congr 1
+  rw [← integral_indicator hs_meas, ← integral_comp_polarCoord_symm, polarCoord_target]
+  have hpol :
+      (∫ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
+          p.1 • s.indicator (fun q : ℝ × ℝ =>
+            (2 * π * (v : ℝ))⁻¹ * Real.exp (-(q.1 ^ 2 + q.2 ^ 2) / (2 * (v : ℝ)))) (polarCoord.symm p)) =
+        ∫ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
+          (Ici (Real.sqrt t * σ)).indicator (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) p.1 *
+            (fun _ : ℝ => (2 * π * (v : ℝ))⁻¹) p.2 := by
+    refine setIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo) (fun p hp => ?_)
+    have hr_pos : 0 < p.1 := hp.1
+    have hsq : (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2 = p.1 ^ 2 := by
+      calc (p.1 * Real.cos p.2) ^ 2 + (p.1 * Real.sin p.2) ^ 2
+          = p.1 ^ 2 * (Real.cos p.2 ^ 2 + Real.sin p.2 ^ 2) := by ring
+        _ = p.1 ^ 2 * 1 := by rw [Real.cos_sq_add_sin_sq]
+        _ = p.1 ^ 2 := mul_one _
+    have hmem : polarCoord.symm p ∈ s ↔ p.1 ∈ Ici (Real.sqrt t * σ) := by
+      simp only [s, Set.mem_setOf_eq, polarCoord_symm_apply, hsq, Set.mem_Ici]
+      rw [le_div_iff₀ (sq_pos_of_pos hσ)]
+      have hR_nn : 0 ≤ Real.sqrt t * σ := by positivity
+      have hsq_eq : t * σ ^ 2 = (Real.sqrt t * σ) ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt ht]
+      rw [hsq_eq, sq_le_sq, abs_of_pos hr_pos, abs_of_nonneg hR_nn]
+    by_cases hp_in : p.1 ∈ Ici (Real.sqrt t * σ)
+    · rw [Set.indicator_of_mem (hmem.mpr hp_in), Set.indicator_of_mem hp_in]
+      simp only [polarCoord_symm_apply, smul_eq_mul, hsq]
+      ring
+    · rw [Set.indicator_of_notMem (fun h => hp_in (hmem.mp h)),
+          Set.indicator_of_notMem hp_in, smul_zero, zero_mul]
+  have hprod_split :
+      (∫ p in Ioi (0 : ℝ) ×ˢ Ioo (-π) π,
+          (Ici (Real.sqrt t * σ)).indicator (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) p.1 *
+            (fun _ : ℝ => (2 * π * (v : ℝ))⁻¹) p.2) =
+        (∫ r in Ioi (0 : ℝ), (Ici (Real.sqrt t * σ)).indicator
+            (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) r) *
+          (∫ _ in Ioo (-π) π, (2 * π * (v : ℝ))⁻¹) := by
+    have h := setIntegral_prod_mul (μ := (volume : Measure ℝ)) (ν := (volume : Measure ℝ))
+      (fun r => (Ici (Real.sqrt t * σ)).indicator (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) r)
+      (fun _ : ℝ => (2 * π * (v : ℝ))⁻¹) (Ioi 0) (Ioo (-π) π)
+    rw [Measure.volume_eq_prod]
+    exact h
+  rw [hpol, hprod_split]
+  have hθ : ∫ _ in Ioo (-π) π, (2 * π * (v : ℝ))⁻¹ = (v : ℝ)⁻¹ := by
+    rw [integral_const, measureReal_restrict_apply MeasurableSet.univ, Set.univ_inter,
+        Real.volume_real_Ioo_of_le (by linarith [Real.pi_nonneg]), smul_eq_mul]
+    have hpi_ne : π ≠ 0 := Real.pi_ne_zero
+    field_simp [hpi_ne, hv_pos.ne']
+    ring_nf
+  rw [hθ]
+  let R : ℝ := Real.sqrt t * σ
+  have hR_nn : 0 ≤ R := by positivity
+  have hset_ae : (Ioi (0 : ℝ) ∩ Ici R : Set ℝ) =ᵐ[volume] (Ioi R : Set ℝ) := by
+    rcases eq_or_lt_of_le hR_nn with hR0 | hRpos
+    · rw [← hR0]
+      have h1 : (Ioi (0 : ℝ) ∩ Ici (0 : ℝ) : Set ℝ) = Ioi (0 : ℝ) :=
+        inter_eq_left.mpr fun _ hx => le_of_lt hx.out
+      rw [h1]
+    · have h1 : (Ioi (0 : ℝ) ∩ Ici R : Set ℝ) = Ici R :=
+        inter_eq_right.mpr fun _ hx => hRpos.trans_le hx
+      rw [h1]
+      exact Ioi_ae_eq_Ici.symm
+  have hr_eq :
+      ∫ r in Ioi (0 : ℝ), (Ici R).indicator (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) r =
+        (v : ℝ) * Real.exp (-t * σ ^ 2 / (2 * (v : ℝ))) := by
+    rw [setIntegral_indicator measurableSet_Ici, setIntegral_congr_set hset_ae]
+    let b : ℝ := (2 * (v : ℝ))⁻¹
+    have hb : 0 < b := by positivity
+    have hint_r : IntegrableOn (fun r : ℝ => r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) (Ioi R) volume := by
+      have h_int := (integrable_mul_exp_neg_mul_sq hb).integrableOn (s := Ioi R)
+      refine h_int.congr_fun (fun r _ => ?_) measurableSet_Ioi
+      dsimp [b]; ring_nf
+    have hderiv : ∀ r ∈ Ici R, HasDerivAt (fun x => -(v : ℝ) * Real.exp (-x ^ 2 / (2 * (v : ℝ))))
+        (r * Real.exp (-r ^ 2 / (2 * (v : ℝ)))) r := by
+      intro r _
+      have hd_exp : HasDerivAt (fun x => Real.exp (-x ^ 2 / (2 * (v : ℝ))))
+          (Real.exp (-r ^ 2 / (2 * (v : ℝ))) * (-(2 * r) / (2 * (v : ℝ)))) r := by
+        have hd1 : HasDerivAt (fun x : ℝ => -x ^ 2 / (2 * (v : ℝ))) (-(2 * r) / (2 * (v : ℝ))) r := by
+          convert (((hasDerivAt_pow 2 r).neg).div_const (2 * (v : ℝ))) using 1
+          ring
+        exact hd1.exp
+      convert hd_exp.const_mul (-(v : ℝ)) using 1
+      field_simp [hv_pos.ne']
+    have htend : Tendsto (fun x : ℝ => -(v : ℝ) * Real.exp (-x ^ 2 / (2 * (v : ℝ)))) atTop (𝓝 0) := by
+      have htend_exp : Tendsto (fun x : ℝ => Real.exp (-b * x ^ 2)) atTop (𝓝 0) :=
+        Real.tendsto_exp_atBot.comp
+          ((tendsto_pow_atTop (by norm_num : 2 ≠ 0)).const_mul_atTop_of_neg (neg_lt_zero.mpr hb))
+      have h_eq : (fun x : ℝ => -(v : ℝ) * Real.exp (-x ^ 2 / (2 * (v : ℝ)))) =
+          fun x => -(v : ℝ) * Real.exp (-b * x ^ 2) := by
+        ext x; dsimp [b]; ring_nf
+      rw [h_eq]
+      simpa using htend_exp.const_mul (-(v : ℝ))
+    rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint_r htend, zero_sub]
+    have hRsq : -R ^ 2 / (2 * (v : ℝ)) = -t * σ ^ 2 / (2 * (v : ℝ)) := by
+      dsimp [R]; rw [mul_pow, Real.sq_sqrt ht]; ring
+    rw [hRsq]
+    ring
+  rw [hr_eq]
+  field_simp [hv_pos.ne']
+
+/-- Appendix B (`app:twoway`, Null calibration): specialization of `chi2_two_survival_eq` to
+`v = σ^2` giving `P((Z₁² + Z₂²)/σ² ≥ t) = exp(-t / 2)`. -/
+theorem chi2_two_survival_sigma_sq_eq {σ t : ℝ} (hσ : 0 < σ) (ht : 0 ≤ t) :
+    let v : ℝ≥0 := ⟨σ ^ 2, sq_nonneg σ⟩
+    (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} =
+      ENNReal.ofReal (Real.exp (-t / 2)) := by
+  intro v
+  have hv_ne : v ≠ 0 := NNReal.coe_ne_zero.mp (sq_pos_of_pos hσ).ne'
+  rw [chi2_two_survival_eq v hv_ne hσ ht]
+  congr 1
+  change Real.exp (-t * σ ^ 2 / (2 * σ ^ 2)) = Real.exp (-t / 2)
+  congr 1
+  field_simp [hσ.ne']
+
+/-- Appendix B (`app:twoway`, Null calibration): unconditional existence of positive calibrated
+two-sided `χ²_1` (`0 < t_2s`) and one-sided normal (`z_1s`) thresholds matching any `t > 0` tail
+probability of `(Z₁² + Z₂²)/σ²`. -/
+theorem chi2_calibration_exists (v : ℝ≥0) (hv : v ≠ 0) {σ t : ℝ}
+    (hσ : 0 < σ) (ht : 0 < t) :
+    ∃ t_2s z_1s : ℝ, 0 < t_2s ∧
+      (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t_2s ≤ p.1 ^ 2 / σ ^ 2} =
+        (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} ∧
+      gaussianReal 0 v {z | z_1s * σ ≤ z} =
+        (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} := by
+  let μ := gaussianReal 0 v
+  let μp := μ.prod μ
+  haveI : NoAtoms μ := noAtoms_gaussianReal hv
+  let p_star : ℝ := (μp {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2}).toReal
+  have hp_eq : μp {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} =
+      ENNReal.ofReal (Real.exp (-t * σ ^ 2 / (2 * (v : ℝ)))) :=
+    chi2_two_survival_eq v hv hσ ht.le
+  have hp_star_eq : p_star = Real.exp (-t * σ ^ 2 / (2 * (v : ℝ))) := by
+    dsimp [p_star]
+    rw [hp_eq, ENNReal.toReal_ofReal (Real.exp_pos _).le]
+  have hp_pos : 0 < p_star := by rw [hp_star_eq]; exact Real.exp_pos _
+  have hp_lt_one : p_star < 1 := by
+    rw [hp_star_eq, Real.exp_lt_one_iff]
+    exact div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (neg_lt_zero.mpr ht) (sq_pos_of_pos hσ))
+      (by positivity)
+  let C : ℝ := (√(2 * π * (v : ℝ)))⁻¹
+  have hC_pos : 0 < C := by positivity
+  have hpdf_le : ∀ x : ℝ, gaussianPDFReal 0 v x ≤ C := by
+    intro x
+    rw [gaussianPDFReal_def]
+    dsimp [C]
+    exact mul_le_of_le_one_right (by positivity) (Real.exp_le_one_iff.mpr (by
+      exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) (by positivity)))
+  have hIco_le : ∀ {a b : ℝ}, a ≤ b → (μ (Ico a b)).toReal ≤ C * (b - a) := by
+    intro a b hab
+    have h1 : μ (Ico a b) ≤ ENNReal.ofReal (C * (b - a)) := by
+      calc μ (Ico a b) = ∫⁻ x in Ico a b, gaussianPDF 0 v x := gaussianReal_apply 0 hv _
+        _ ≤ ∫⁻ _ in Ico a b, ENNReal.ofReal C :=
+            setLIntegral_mono' measurableSet_Ico fun x _ => ENNReal.ofReal_le_ofReal (hpdf_le x)
+        _ = ENNReal.ofReal C * volume (Ico a b) := by simp
+        _ = ENNReal.ofReal (C * (b - a)) := by
+            rw [Real.volume_Ico, ← ENNReal.ofReal_mul hC_pos.le]
+    exact ENNReal.toReal_le_of_le_ofReal (mul_nonneg hC_pos.le (sub_nonneg.mpr hab)) h1
+  have hIcc_le : ∀ {a b : ℝ}, a ≤ b → (μ (Icc a b)).toReal ≤ C * (b - a) := by
+    intro a b hab
+    have hsub : Icc a b = Ico a b ∪ {b} := (Ico_union_right hab).symm
+    have hle : μ (Icc a b) ≤ μ (Ico a b) := by
+      calc μ (Icc a b) = μ (Ico a b ∪ {b}) := by rw [hsub]
+        _ ≤ μ (Ico a b) + μ {b} := measure_union_le _ _
+        _ = μ (Ico a b) := by simp
+    exact (ENNReal.toReal_mono (measure_ne_top _ _) hle).trans (hIco_le hab)
+  have h_univ_real : (μ Set.univ).toReal = 1 := by
+    rw [measure_univ, ENNReal.toReal_one]
+  let S₁ : ℝ → ℝ := fun a => (μ (Ici a)).toReal
+  have hS₁_diff : ∀ {a b : ℝ}, a ≤ b → 0 ≤ S₁ a - S₁ b ∧ S₁ a - S₁ b ≤ C * (b - a) := by
+    intro a b hab
+    have hsplit : Ici a = Ico a b ∪ Ici b := (Ico_union_Ici_eq_Ici hab).symm
+    have hdisj : Disjoint (Ico a b) (Ici b) := Set.disjoint_left.mpr fun _ hx₁ hx₂ => not_lt_of_ge hx₂ hx₁.2
+    have hm : μ (Ici a) = μ (Ico a b) + μ (Ici b) := by
+      rw [hsplit, measure_union hdisj measurableSet_Ici]
+    have hreal : S₁ a = (μ (Ico a b)).toReal + S₁ b := by
+      dsimp [S₁]
+      rw [hm, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)]
+    refine ⟨by linarith [ENNReal.toReal_nonneg (a := μ (Ico a b))], ?_⟩
+    rw [hreal, add_sub_cancel_right]
+    exact hIco_le hab
+  have hS₁_cont : Continuous S₁ := by
+    rw [Metric.continuous_iff]
+    intro a ε hε
+    refine ⟨ε / C, div_pos hε hC_pos, fun b hb => ?_⟩
+    rw [Real.dist_eq] at hb ⊢
+    rcases le_total a b with hab | hba
+    · have hd := hS₁_diff hab
+      have hba_lt : b - a < ε / C := by linarith [(abs_sub_lt_iff.mp hb).1]
+      rw [abs_sub_comm, abs_of_nonneg hd.1]
+      exact hd.2.trans_lt ((mul_lt_mul_of_pos_left hba_lt hC_pos).trans_eq (mul_div_cancel₀ _ hC_pos.ne'))
+    · have hd := hS₁_diff hba
+      have hab_lt : a - b < ε / C := by linarith [(abs_sub_lt_iff.mp hb).2]
+      rw [abs_of_nonneg hd.1]
+      exact hd.2.trans_lt ((mul_lt_mul_of_pos_left hab_lt hC_pos).trans_eq (mul_div_cancel₀ _ hC_pos.ne'))
+  have htend_top : Tendsto S₁ atTop (𝓝 0) := by
+    have hUnion : (⋃ n : ℕ, Iio (n : ℝ)) = Set.univ := by
+      ext x; simp only [Set.mem_iUnion, Set.mem_Iio, Set.mem_univ, iff_true]
+      exact exists_nat_gt x
+    have hmono : Monotone (fun n : ℕ => Iio (n : ℝ)) := by
+      intro m n hmn x hx
+      exact lt_of_lt_of_le hx ((Nat.cast_le (α := ℝ)).mpr hmn)
+    have ht : Tendsto (fun n : ℕ => μ (Iio (n : ℝ))) atTop (𝓝 (μ Set.univ)) := by
+      rw [← hUnion]
+      exact tendsto_measure_iUnion_atTop hmono
+    have htoReal : Tendsto (fun n : ℕ => (μ (Iio (n : ℝ))).toReal) atTop (𝓝 1) := by
+      rw [← h_univ_real]
+      exact (ENNReal.continuousAt_toReal (by simp)).tendsto.comp ht
+    have hcompl : ∀ n : ℕ, S₁ (n : ℝ) = 1 - (μ (Iio (n : ℝ))).toReal := by
+      intro n
+      have hdisj : Disjoint (Iio (n : ℝ)) (Ici (n : ℝ)) := Iio_disjoint_Ici le_rfl
+      have hun : Iio (n : ℝ) ∪ Ici (n : ℝ) = Set.univ := Iio_union_Ici
+      have hsum : μ (Iio (n : ℝ)) + μ (Ici (n : ℝ)) = 1 := by
+        rw [← measure_union hdisj measurableSet_Ici, hun, measure_univ]
+      have hsum_real : (μ (Iio (n : ℝ))).toReal + S₁ (n : ℝ) = 1 := by
+        dsimp [S₁]
+        rw [← ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), hsum]
+        simp
+      linarith
+    have hS₁_nat : Tendsto (fun n : ℕ => S₁ (n : ℝ)) atTop (𝓝 0) := by
+      simp_rw [hcompl]
+      simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub htoReal
+    rw [Metric.tendsto_atTop] at hS₁_nat ⊢
+    intro ε hε
+    obtain ⟨N, hN⟩ := hS₁_nat ε hε
+    refine ⟨(N : ℝ), fun x hx => ?_⟩
+    have h0 : 0 ≤ S₁ x := ENNReal.toReal_nonneg
+    have hle : S₁ x ≤ S₁ (N : ℝ) := by linarith [(hS₁_diff hx).1]
+    have hN' := hN N le_rfl
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg ENNReal.toReal_nonneg] at hN'
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
+    exact hle.trans_lt hN'
+  have htend_bot : Tendsto (fun x : ℝ => S₁ (-x)) atTop (𝓝 1) := by
+    have hUnion : (⋃ n : ℕ, Ici (-(n : ℝ))) = Set.univ := by
+      ext x; simp only [Set.mem_iUnion, Set.mem_Ici, Set.mem_univ, iff_true]
+      obtain ⟨n, hn⟩ := exists_nat_gt (-x)
+      exact ⟨n, by linarith⟩
+    have hmono : Monotone (fun n : ℕ => Ici (-(n : ℝ))) := by
+      intro m n hmn x hx
+      exact le_trans (neg_le_neg ((Nat.cast_le (α := ℝ)).mpr hmn)) hx
+    have ht : Tendsto (fun n : ℕ => S₁ (-(n : ℝ))) atTop (𝓝 1) := by
+      rw [← h_univ_real]
+      refine (ENNReal.continuousAt_toReal (by simp)).tendsto.comp ?_
+      rw [← hUnion]
+      exact tendsto_measure_iUnion_atTop hmono
+    rw [Metric.tendsto_atTop] at ht ⊢
+    intro ε hε
+    obtain ⟨N, hN⟩ := ht ε hε
+    refine ⟨(N : ℝ), fun x hx => ?_⟩
+    have hle1 : S₁ (-x) ≤ 1 := by
+      have h1 : μ (Ici (-x)) ≤ μ Set.univ := measure_mono (subset_univ _)
+      have h2 := ENNReal.toReal_mono (by simp) h1
+      simpa [h_univ_real] using h2
+    have hgeN : S₁ (-(N : ℝ)) ≤ S₁ (-x) := by
+      have hx' : -x ≤ -(N : ℝ) := by linarith
+      linarith [(hS₁_diff hx').1]
+    have hN' := hN N le_rfl
+    rw [Real.dist_eq, abs_sub_lt_iff] at hN' ⊢
+    constructor <;> linarith
+  obtain ⟨M₁, hM₁⟩ := eventually_atTop.mp (htend_top.eventually (Iio_mem_nhds hp_pos))
+  obtain ⟨M₂, hM₂⟩ := eventually_atTop.mp (htend_bot.eventually (Ioi_mem_nhds hp_lt_one))
+  let M : ℝ := max (max M₁ M₂) 1
+  have hM_le : -M ≤ M := by linarith [le_max_right (max M₁ M₂) 1]
+  have hp_in_Icc : p_star ∈ Icc (S₁ M) (S₁ (-M)) :=
+    ⟨(hM₁ M ((le_max_left M₁ M₂).trans (le_max_left _ _))).le,
+     (hM₂ M ((le_max_right M₁ M₂).trans (le_max_left _ _))).le⟩
+  obtain ⟨a₁, _, ha₁_eq⟩ := intermediate_value_Icc' hM_le hS₁_cont.continuousOn hp_in_Icc
+  let z_1s : ℝ := a₁ / σ
+  have hz1_eq : μ {z | z_1s * σ ≤ z} = μp {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} := by
+    have ha_eq : z_1s * σ = a₁ := div_mul_cancel₀ a₁ hσ.ne'
+    have hset : {z : ℝ | z_1s * σ ≤ z} = Ici a₁ := by ext z; simp [ha_eq]
+    rw [hset]
+    change μ (Ici a₁) = μp {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2}
+    rw [← ENNReal.ofReal_toReal (measure_ne_top μ (Ici a₁)), ← ENNReal.ofReal_toReal (measure_ne_top μp _)]
+    exact congrArg ENNReal.ofReal ha₁_eq
+  let S₂ : ℝ → ℝ := fun u => 1 - (μ (Ioo (-(u * σ)) (u * σ))).toReal
+  have hS₂_eq_prob : ∀ u : ℝ, 0 ≤ u →
+      μp {p | u ^ 2 ≤ p.1 ^ 2 / σ ^ 2} = ENNReal.ofReal (S₂ u) := by
+    intro u hu
+    have hprod_1 : μp {p | u ^ 2 ≤ p.1 ^ 2 / σ ^ 2} = μ {x | u ^ 2 ≤ x ^ 2 / σ ^ 2} := by
+      have hset : {p : ℝ × ℝ | u ^ 2 ≤ p.1 ^ 2 / σ ^ 2} = {x : ℝ | u ^ 2 ≤ x ^ 2 / σ ^ 2} ×ˢ Set.univ := by
+        ext p; simp
+      dsimp [μp]
+      rw [hset, Measure.prod_prod, measure_univ, mul_one]
+    rw [hprod_1]
+    have hset_x : {x : ℝ | u ^ 2 ≤ x ^ 2 / σ ^ 2} = (Ioo (-(u * σ)) (u * σ))ᶜ := by
+      ext x
+      simp only [Set.mem_setOf_eq, Set.mem_compl_iff, Set.mem_Ioo, not_and_or, not_lt]
+      rw [le_div_iff₀ (sq_pos_of_pos hσ), ← mul_pow, sq_le_sq, abs_of_nonneg (mul_nonneg hu hσ.le)]
+      by_cases hx : 0 ≤ x
+      · rw [abs_of_nonneg hx]
+        constructor
+        · intro h; exact Or.inr h
+        · rintro (h | h) <;> linarith
+      · rw [abs_of_neg (not_le.mp hx)]
+        constructor
+        · intro h; exact Or.inl (by linarith)
+        · rintro (h | h) <;> linarith
+    rw [hset_x, measure_compl measurableSet_Ioo (measure_ne_top μ _), measure_univ]
+    rw [← ENNReal.ofReal_toReal (measure_ne_top μ _), ← ENNReal.ofReal_one,
+        ← ENNReal.ofReal_sub 1 ENNReal.toReal_nonneg]
+  have hS₂_diff : ∀ {u₁ u₂ : ℝ}, 0 ≤ u₁ → u₁ ≤ u₂ →
+      0 ≤ S₂ u₁ - S₂ u₂ ∧ S₂ u₁ - S₂ u₂ ≤ (2 * C * σ) * (u₂ - u₁) := by
+    intro u₁ u₂ hu₁ hu12
+    have ha₁ : -(u₂ * σ) ≤ -(u₁ * σ) := by nlinarith
+    have ha₂ : u₁ * σ ≤ u₂ * σ := by nlinarith
+    have hsub : Ioo (-(u₂ * σ)) (u₂ * σ) ⊆
+        Ioo (-(u₁ * σ)) (u₁ * σ) ∪ (Icc (-(u₂ * σ)) (-(u₁ * σ)) ∪ Icc (u₁ * σ) (u₂ * σ)) := by
+      intro x hx
+      rcases lt_or_ge x (u₁ * σ) with hlt | hge
+      · rcases lt_or_ge (-(u₁ * σ)) x with hgt | hle
+        · exact Or.inl ⟨hgt, hlt⟩
+        · exact Or.inr (Or.inl ⟨hx.1.le, hle⟩)
+      · exact Or.inr (Or.inr ⟨hge, hx.2.le⟩)
+    have hmono_oo : μ (Ioo (-(u₁ * σ)) (u₁ * σ)) ≤ μ (Ioo (-(u₂ * σ)) (u₂ * σ)) :=
+      measure_mono (Ioo_subset_Ioo ha₁ ha₂)
+    have hmono_real : (μ (Ioo (-(u₁ * σ)) (u₁ * σ))).toReal ≤ (μ (Ioo (-(u₂ * σ)) (u₂ * σ))).toReal :=
+      ENNReal.toReal_mono (measure_ne_top _ _) hmono_oo
+    refine ⟨by dsimp [S₂]; linarith, ?_⟩
+    have hmeas_sum : μ (Ioo (-(u₂ * σ)) (u₂ * σ)) ≤
+        μ (Ioo (-(u₁ * σ)) (u₁ * σ)) + (μ (Icc (-(u₂ * σ)) (-(u₁ * σ))) + μ (Icc (u₁ * σ) (u₂ * σ))) := by
+      calc μ (Ioo (-(u₂ * σ)) (u₂ * σ))
+          ≤ μ (Ioo (-(u₁ * σ)) (u₁ * σ) ∪ (Icc (-(u₂ * σ)) (-(u₁ * σ)) ∪ Icc (u₁ * σ) (u₂ * σ))) :=
+            measure_mono hsub
+        _ ≤ μ (Ioo (-(u₁ * σ)) (u₁ * σ)) + μ (Icc (-(u₂ * σ)) (-(u₁ * σ)) ∪ Icc (u₁ * σ) (u₂ * σ)) :=
+            measure_union_le _ _
+        _ ≤ μ (Ioo (-(u₁ * σ)) (u₁ * σ)) + (μ (Icc (-(u₂ * σ)) (-(u₁ * σ))) + μ (Icc (u₁ * σ) (u₂ * σ))) :=
+            add_le_add le_rfl (measure_union_le _ _)
+    have hne_top2 : μ (Icc (-(u₂ * σ)) (-(u₁ * σ))) + μ (Icc (u₁ * σ) (u₂ * σ)) ≠ ⊤ :=
+      ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, measure_ne_top _ _⟩
+    have hreal_sum := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨measure_ne_top _ _, hne_top2⟩) hmeas_sum
+    rw [ENNReal.toReal_add (measure_ne_top _ _) hne_top2,
+        ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at hreal_sum
+    have hb1 := hIcc_le ha₁
+    have hb2 := hIcc_le ha₂
+    dsimp [S₂]
+    linarith
+  have hS₂_cont : ContinuousOn S₂ (Ici 0) := by
+    rw [Metric.continuousOn_iff]
+    intro u₁ hu₁ ε hε
+    have hK_pos : 0 < 2 * C * σ := by positivity
+    refine ⟨ε / (2 * C * σ), div_pos hε hK_pos, fun u₂ hu₂ hdist => ?_⟩
+    rw [Real.dist_eq] at hdist ⊢
+    rcases le_total u₁ u₂ with h12 | h21
+    · have hd := hS₂_diff hu₁ h12
+      have hlt : u₂ - u₁ < ε / (2 * C * σ) := by linarith [(abs_sub_lt_iff.mp hdist).1]
+      rw [abs_sub_comm, abs_of_nonneg hd.1]
+      exact hd.2.trans_lt ((mul_lt_mul_of_pos_left hlt hK_pos).trans_eq (mul_div_cancel₀ _ hK_pos.ne'))
+    · have hd := hS₂_diff hu₂ h21
+      have hlt : u₁ - u₂ < ε / (2 * C * σ) := by linarith [(abs_sub_lt_iff.mp hdist).2]
+      rw [abs_of_nonneg hd.1]
+      exact hd.2.trans_lt ((mul_lt_mul_of_pos_left hlt hK_pos).trans_eq (mul_div_cancel₀ _ hK_pos.ne'))
+  have hS₂_zero : S₂ 0 = 1 := by
+    dsimp [S₂]
+    have h0 : Ioo (-(0 * σ)) (0 * σ) = ∅ := by simp
+    rw [h0, measure_empty, ENNReal.toReal_zero, sub_zero]
+  have hUnion2 : (⋃ n : ℕ, Ioo (-(n : ℝ) * σ) ((n : ℝ) * σ)) = Set.univ := by
+    ext x; simp only [Set.mem_iUnion, Set.mem_Ioo, Set.mem_univ, iff_true]
+    obtain ⟨n, hn⟩ := exists_nat_gt (|x| / σ)
+    have hx : |x| < (n : ℝ) * σ := (div_lt_iff₀ hσ).mp hn
+    exact ⟨n, by linarith [neg_abs_le x], by linarith [le_abs_self x]⟩
+  have hmono2 : Monotone (fun n : ℕ => Ioo (-(n : ℝ) * σ) ((n : ℝ) * σ)) := by
+    intro m n hmn x hx
+    have hmn' : (m : ℝ) ≤ n := by exact_mod_cast hmn
+    exact ⟨by nlinarith [hx.1], by nlinarith [hx.2]⟩
+  have ht2 : Tendsto (fun n : ℕ => S₂ (n : ℝ)) atTop (𝓝 0) := by
+    have hm_tend : Tendsto (fun n : ℕ => (μ (Ioo (-(n : ℝ) * σ) ((n : ℝ) * σ))).toReal) atTop (𝓝 1) := by
+      rw [← h_univ_real]
+      refine (ENNReal.continuousAt_toReal (by simp)).tendsto.comp ?_
+      rw [← hUnion2]
+      exact tendsto_measure_iUnion_atTop hmono2
+    have heq : (fun n : ℕ => S₂ (n : ℝ)) = fun n : ℕ => 1 - (μ (Ioo (-(n : ℝ) * σ) ((n : ℝ) * σ))).toReal := by
+      ext n; simp [S₂]
+    rw [heq]
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hm_tend
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp (ht2.eventually (Iio_mem_nhds hp_pos))
+  let U : ℝ := max (N₀ : ℝ) 1
+  have hU_pos : 0 < U := by positivity
+  have hS₂_U_lt : S₂ U < p_star := by
+    have hN₀_lt : S₂ (N₀ : ℝ) < p_star := hN₀ N₀ le_rfl
+    have hle : S₂ U ≤ S₂ (N₀ : ℝ) := by
+      linarith [(hS₂_diff (Nat.cast_nonneg N₀) (le_max_left (N₀ : ℝ) 1)).1]
+    exact hle.trans_lt hN₀_lt
+  have hS₂_cont_Icc : ContinuousOn S₂ (Icc 0 U) := hS₂_cont.mono Icc_subset_Ici_self
+  obtain ⟨u₂, hu₂_mem, hu₂_eq⟩ := intermediate_value_Icc' hU_pos.le hS₂_cont_Icc ⟨hS₂_U_lt.le, hp_lt_one.le.trans hS₂_zero.ge⟩
+  have hu₂_pos : 0 < u₂ := by
+    rcases eq_or_lt_of_le hu₂_mem.1 with rfl | hpos
+    · rw [hS₂_zero] at hu₂_eq
+      exact absurd hu₂_eq hp_lt_one.ne'
+    · exact hpos
+  let t_2s : ℝ := u₂ ^ 2
+  have ht2s_pos : 0 < t_2s := sq_pos_of_pos hu₂_pos
+  have ht2s_eq : μp {p | t_2s ≤ p.1 ^ 2 / σ ^ 2} = μp {p | t ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2} := by
+    rw [hS₂_eq_prob u₂ hu₂_mem.1, hu₂_eq, ← ENNReal.ofReal_toReal (measure_ne_top μp _)]
+  exact ⟨t_2s, z_1s, ht2s_pos, ht2s_eq, hz1_eq⟩
+
+private lemma gaussianReal_std_tail_eq_integral (x : ℝ) :
+    gaussianReal 0 1 {z | x ≤ z} =
+      ENNReal.ofReal ((√(2 * π))⁻¹ * ∫ u in Ioi x, Real.exp (-u ^ 2 / 2)) := by
+  have hv1 : (1 : ℝ≥0) ≠ 0 := one_ne_zero
+  change gaussianReal 0 (1 : ℝ≥0) (Ici x) = _
+  rw [gaussianReal_apply_eq_integral 0 hv1 (Ici x)]
+  congr 1
+  have hpdf : gaussianPDFReal 0 1 = fun u => (√(2 * π))⁻¹ * Real.exp (-u ^ 2 / 2) := by
+    ext u
+    rw [gaussianPDFReal_def]
+    simp
+  rw [hpdf, integral_const_mul, setIntegral_congr_set Ioi_ae_eq_Ici.symm]
+
+private lemma tendsto_neg_half_sq_exp_atTop :
+    Tendsto (fun u : ℝ => Real.exp (-u ^ 2 / 2)) atTop (𝓝 0) := by
+  have ht := Real.tendsto_exp_atBot.comp
+    ((tendsto_pow_atTop (by norm_num : 2 ≠ 0)).const_mul_atTop_of_neg (by norm_num : -(1 / 2 : ℝ) < 0))
+  refine ht.congr fun u => ?_
+  dsimp
+  rw [show -(1 / 2 : ℝ) * u ^ 2 = -u ^ 2 / 2 by ring]
+
+private lemma gaussian_tail_inv_poly_bounds {x M : ℝ} (_hx : 0 < x)
+    (P P' : ℝ → ℝ)
+    (hderiv : ∀ u ∈ Ici x, HasDerivAt P (P' u) u)
+    (hcontP' : ContinuousOn P' (Ioi x))
+    (htendP : Tendsto P atTop (𝓝 0))
+    (hbd : ∀ u ∈ Ioi x, |u * P u - P' u| ≤ M) :
+    ((∀ u ∈ Ioi x, u * P u - P' u ≤ 1) →
+      ENNReal.ofReal (P x * (Real.exp (-x ^ 2 / 2) / √(2 * π))) ≤
+        gaussianReal 0 1 {z | x ≤ z}) ∧
+    ((∀ u ∈ Ioi x, 1 ≤ u * P u - P' u) →
+      gaussianReal 0 1 {z | x ≤ z} ≤
+        ENNReal.ofReal (P x * (Real.exp (-x ^ 2 / 2) / √(2 * π)))) := by
+  let F : ℝ → ℝ := fun u => -(P u * Real.exp (-u ^ 2 / 2))
+  let F' : ℝ → ℝ := fun u => (u * P u - P' u) * Real.exp (-u ^ 2 / 2)
+  have hderivF : ∀ u ∈ Ici x, HasDerivAt F (F' u) u := by
+    intro u hu
+    have hd_exp : HasDerivAt (fun t : ℝ => Real.exp (-t ^ 2 / 2))
+        (Real.exp (-u ^ 2 / 2) * (-u)) u := by
+      have harg : HasDerivAt (fun t : ℝ => -t ^ 2 / 2) (-u) u := by
+        convert ((hasDerivAt_pow 2 u).neg.div_const 2) using 1; ring
+      exact harg.exp
+    have hprod := (hderiv u hu).mul hd_exp
+    convert hprod.neg using 1
+    dsimp [F']
+    ring
+  have hint_exp : IntegrableOn (fun u : ℝ => Real.exp (-u ^ 2 / 2)) (Ioi x) volume := by
+    have h := (integrable_exp_neg_mul_sq (b := (1 / 2 : ℝ)) (by norm_num)).integrableOn (s := Ioi x)
+    refine h.congr_fun (fun u _ => ?_) measurableSet_Ioi
+    congr 1; ring
+  have hintF : IntegrableOn F' (Ioi x) volume := by
+    have hcontP : ContinuousOn P (Ioi x) := fun u hu =>
+      (hderiv u (le_of_lt hu.out)).continuousAt.continuousWithinAt
+    have hcontF' : ContinuousOn F' (Ioi x) :=
+      ((continuousOn_id.mul hcontP).sub hcontP').mul (Continuous.continuousOn (by fun_prop))
+    have hbd' : ∀ u ∈ Ioi x, ‖F' u‖ ≤ M * Real.exp (-u ^ 2 / 2) := by
+      intro u hu
+      change |(u * P u - P' u) * Real.exp (-u ^ 2 / 2)| ≤ M * Real.exp (-u ^ 2 / 2)
+      rw [abs_mul, abs_of_pos (Real.exp_pos _)]
+      exact mul_le_mul_of_nonneg_right (hbd u hu) (Real.exp_pos _).le
+    exact (hint_exp.const_mul M).mono' (hcontF'.aestronglyMeasurable measurableSet_Ioi)
+      (ae_restrict_of_forall_mem measurableSet_Ioi hbd')
+  have htendF : Tendsto F atTop (𝓝 0) := by
+    simpa [F] using (htendP.mul tendsto_neg_half_sq_exp_atTop).neg
+  have hI : ∫ u in Ioi x, F' u = P x * Real.exp (-x ^ 2 / 2) := by
+    rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderivF hintF htendF, zero_sub]
+    dsimp [F]; ring
+  have hpi_nn : 0 ≤ (√(2 * π))⁻¹ := by positivity
+  refine ⟨fun hle => ?_, fun hge => ?_⟩
+  · have hmono : P x * Real.exp (-x ^ 2 / 2) ≤ ∫ u in Ioi x, Real.exp (-u ^ 2 / 2) := by
+      rw [← hI]
+      refine setIntegral_mono_on hintF hint_exp measurableSet_Ioi fun u hu => ?_
+      exact mul_le_of_le_one_left (Real.exp_pos _).le (hle u hu)
+    rw [gaussianReal_std_tail_eq_integral]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hmul := mul_le_mul_of_nonneg_left hmono hpi_nn
+    simpa only [div_eq_mul_inv, mul_left_comm, mul_comm, mul_assoc] using hmul
+  · have hmono : ∫ u in Ioi x, Real.exp (-u ^ 2 / 2) ≤ P x * Real.exp (-x ^ 2 / 2) := by
+      rw [← hI]
+      refine setIntegral_mono_on hint_exp hintF measurableSet_Ioi fun u hu => ?_
+      exact le_mul_of_one_le_left (Real.exp_pos _).le (hge u hu)
+    rw [gaussianReal_std_tail_eq_integral]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hmul := mul_le_mul_of_nonneg_left hmono hpi_nn
+    simpa only [div_eq_mul_inv, mul_left_comm, mul_comm, mul_assoc] using hmul
+
+/-- Standard normal Mills-ratio tail bounds for every `x > 0`:
+`(x / (x^2 + 1)) φ(x) ≤ Φ(-x) ≤ (1 / x) φ(x)`. -/
+theorem gaussian_tail_mills_bounds {x : ℝ} (hx : 0 < x) :
+    ENNReal.ofReal ((x / (x ^ 2 + 1)) * (Real.exp (-x ^ 2 / 2) / √(2 * π))) ≤
+      gaussianReal 0 1 {z | x ≤ z} ∧
+    gaussianReal 0 1 {z | x ≤ z} ≤
+      ENNReal.ofReal ((1 / x) * (Real.exp (-x ^ 2 / 2) / √(2 * π))) := by
+  refine ⟨?_, ?_⟩
+  · let P : ℝ → ℝ := fun u => u / (u ^ 2 + 1)
+    let P' : ℝ → ℝ := fun u => (1 - u ^ 2) / (u ^ 2 + 1) ^ 2
+    have hderiv : ∀ u ∈ Ici x, HasDerivAt P (P' u) u := by
+      intro u _
+      have hd := (hasDerivAt_id u).div ((hasDerivAt_pow 2 u).add_const 1) (by positivity)
+      convert hd using 1
+      dsimp [P']; ring
+    have hcontP' : ContinuousOn P' (Ioi x) :=
+      ContinuousOn.div (by fun_prop) (by fun_prop) fun u _ => by positivity
+    have htendP : Tendsto P atTop (𝓝 0) := by
+      have hle : ∀ᶠ u : ℝ in atTop, ‖P u‖ ≤ u⁻¹ := by
+        filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
+        change |u / (u ^ 2 + 1)| ≤ u⁻¹
+        rw [abs_of_pos (by positivity), div_le_iff₀ (by positivity)]
+        nlinarith [inv_mul_cancel₀ hu.ne']
+      exact tendsto_zero_iff_norm_tendsto_zero.mpr
+        (squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) hle (tendsto_inv_atTop_zero (𝕜 := ℝ)))
+    have hid : ∀ u : ℝ, u * P u - P' u = (u ^ 4 + 2 * u ^ 2 - 1) / (u ^ 2 + 1) ^ 2 := by
+      intro u; dsimp [P, P']; field_simp; ring
+    have hbd : ∀ u ∈ Ioi x, |u * P u - P' u| ≤ 1 := by
+      intro u _
+      rw [hid u, abs_div, abs_of_pos (by positivity : 0 < (u ^ 2 + 1) ^ 2),
+          div_le_one (by positivity), abs_le]
+      constructor <;> nlinarith [sq_nonneg u]
+    have hle1 : ∀ u ∈ Ioi x, u * P u - P' u ≤ 1 := fun u hu => (abs_le.mp (hbd u hu)).2
+    exact (gaussian_tail_inv_poly_bounds hx P P' hderiv hcontP' htendP hbd).1 hle1
+  · let P : ℝ → ℝ := fun u => u⁻¹
+    let P' : ℝ → ℝ := fun u => -(u ^ 2)⁻¹
+    have hderiv : ∀ u ∈ Ici x, HasDerivAt P (P' u) u := fun u hu =>
+      hasDerivAt_inv (hx.trans_le hu).ne'
+    have hcontP' : ContinuousOn P' (Ioi x) :=
+      (ContinuousOn.inv₀ (by fun_prop) fun u hu => pow_ne_zero 2 (hx.trans hu).ne').neg
+    have htendP : Tendsto P atTop (𝓝 0) := tendsto_inv_atTop_zero
+    have hid : ∀ u : ℝ, u ≠ 0 → u * P u - P' u = 1 + u⁻¹ ^ 2 := by
+      intro u hu; dsimp [P, P']; field_simp [hu]; ring
+    have hbd : ∀ u ∈ Ioi x, |u * P u - P' u| ≤ 1 + x⁻¹ ^ 2 := by
+      intro u hu
+      have hu_pos : 0 < u := hx.trans hu
+      rw [hid u hu_pos.ne', abs_of_pos (by positivity)]
+      have h1 : u⁻¹ ≤ x⁻¹ := inv_anti₀ hx hu.le
+      have h2 : 0 ≤ u⁻¹ := inv_nonneg.mpr hu_pos.le
+      gcongr
+    have hge1 : ∀ u ∈ Ioi x, 1 ≤ u * P u - P' u := fun u hu => by
+      rw [hid u (hx.trans hu).ne']; linarith [sq_nonneg u⁻¹]
+    simpa [P] using (gaussian_tail_inv_poly_bounds hx P P' hderiv hcontP' htendP hbd).2 hge1
+
+/-- Standard normal asymptotic-expansion tail bounds for every `x > 0`:
+`(1/x - 1/x^3 + 3/x^5 - 15/x^7) φ(x) ≤ Φ(-x) ≤ (1/x - 1/x^3 + 3/x^5) φ(x)`. -/
+theorem gaussian_tail_asymptotic_bounds {x : ℝ} (hx : 0 < x) :
+    ENNReal.ofReal ((1 / x - 1 / x ^ 3 + 3 / x ^ 5 - 15 / x ^ 7) *
+        (Real.exp (-x ^ 2 / 2) / √(2 * π))) ≤
+      gaussianReal 0 1 {z | x ≤ z} ∧
+    gaussianReal 0 1 {z | x ≤ z} ≤
+      ENNReal.ofReal ((1 / x - 1 / x ^ 3 + 3 / x ^ 5) *
+        (Real.exp (-x ^ 2 / 2) / √(2 * π))) := by
+  refine ⟨?_, ?_⟩
+  · let P : ℝ → ℝ := fun u => u⁻¹ - u⁻¹ ^ 3 + 3 * u⁻¹ ^ 5 - 15 * u⁻¹ ^ 7
+    let P' : ℝ → ℝ := fun u => -(u⁻¹ ^ 2) + 3 * u⁻¹ ^ 4 - 15 * u⁻¹ ^ 6 + 105 * u⁻¹ ^ 8
+    have hderiv : ∀ u ∈ Ici x, HasDerivAt P (P' u) u := by
+      intro u hu
+      have hu0 : u ≠ 0 := (hx.trans_le hu).ne'
+      have h1 := hasDerivAt_inv hu0
+      have h3 := h1.pow 3
+      have h5 := (h1.pow 5).const_mul (3 : ℝ)
+      have h7 := (h1.pow 7).const_mul (15 : ℝ)
+      convert ((h1.sub h3).add h5).sub h7 using 1
+      dsimp [P']
+      field_simp [hu0]
+      ring
+    have hcontP' : ContinuousOn P' (Ioi x) := by
+      intro u hu
+      have hi : ContinuousAt (fun t : ℝ => t⁻¹) u := continuousAt_inv₀ (hx.trans hu).ne'
+      exact (((((hi.pow 2).neg).add ((hi.pow 4).const_mul 3)).sub
+        ((hi.pow 6).const_mul 15)).add ((hi.pow 8).const_mul 105)).continuousWithinAt
+    have htendP : Tendsto P atTop (𝓝 0) := by
+      have hi : Tendsto (fun u : ℝ => u⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
+      simpa [P] using (((hi.sub (hi.pow 3)).add ((hi.pow 5).const_mul 3)).sub
+        ((hi.pow 7).const_mul 15))
+    have hid : ∀ u : ℝ, u ≠ 0 → u * P u - P' u = 1 - 105 * u⁻¹ ^ 8 := by
+      intro u hu; dsimp [P, P']; field_simp [hu]; ring
+    have hbd : ∀ u ∈ Ioi x, |u * P u - P' u| ≤ 1 + 105 * x⁻¹ ^ 8 := by
+      intro u hu
+      have hu_pos : 0 < u := hx.trans hu
+      rw [hid u hu_pos.ne']
+      have h1 : u⁻¹ ≤ x⁻¹ := inv_anti₀ hx hu.le
+      have h2 : 0 ≤ u⁻¹ := inv_nonneg.mpr hu_pos.le
+      have hpow : u⁻¹ ^ 8 ≤ x⁻¹ ^ 8 := pow_le_pow_left₀ h2 h1 8
+      calc |1 - 105 * u⁻¹ ^ 8| ≤ |1| + |105 * u⁻¹ ^ 8| := abs_sub _ _
+        _ = 1 + 105 * u⁻¹ ^ 8 := by
+            rw [abs_one, abs_of_nonneg (by positivity)]
+        _ ≤ 1 + 105 * x⁻¹ ^ 8 := by linarith
+    have hle1 : ∀ u ∈ Ioi x, u * P u - P' u ≤ 1 := fun u hu => by
+      rw [hid u (hx.trans hu).ne']; linarith [pow_nonneg (inv_nonneg.mpr (hx.trans hu).le) 8]
+    simpa [P, one_div, inv_pow] using
+      (gaussian_tail_inv_poly_bounds hx P P' hderiv hcontP' htendP hbd).1 hle1
+  · let P : ℝ → ℝ := fun u => u⁻¹ - u⁻¹ ^ 3 + 3 * u⁻¹ ^ 5
+    let P' : ℝ → ℝ := fun u => -(u⁻¹ ^ 2) + 3 * u⁻¹ ^ 4 - 15 * u⁻¹ ^ 6
+    have hderiv : ∀ u ∈ Ici x, HasDerivAt P (P' u) u := by
+      intro u hu
+      have hu0 : u ≠ 0 := (hx.trans_le hu).ne'
+      have h1 := hasDerivAt_inv hu0
+      have h3 := h1.pow 3
+      have h5 := (h1.pow 5).const_mul (3 : ℝ)
+      convert (h1.sub h3).add h5 using 1
+      dsimp [P']
+      field_simp [hu0]
+      ring
+    have hcontP' : ContinuousOn P' (Ioi x) := by
+      intro u hu
+      have hi : ContinuousAt (fun t : ℝ => t⁻¹) u := continuousAt_inv₀ (hx.trans hu).ne'
+      exact ((((hi.pow 2).neg).add ((hi.pow 4).const_mul 3)).sub
+        ((hi.pow 6).const_mul 15)).continuousWithinAt
+    have htendP : Tendsto P atTop (𝓝 0) := by
+      have hi : Tendsto (fun u : ℝ => u⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
+      simpa [P] using ((hi.sub (hi.pow 3)).add ((hi.pow 5).const_mul 3))
+    have hid : ∀ u : ℝ, u ≠ 0 → u * P u - P' u = 1 + 15 * u⁻¹ ^ 6 := by
+      intro u hu; dsimp [P, P']; field_simp [hu]; ring
+    have hbd : ∀ u ∈ Ioi x, |u * P u - P' u| ≤ 1 + 15 * x⁻¹ ^ 6 := by
+      intro u hu
+      have hu_pos : 0 < u := hx.trans hu
+      rw [hid u hu_pos.ne', abs_of_pos (by positivity)]
+      have h1 : u⁻¹ ≤ x⁻¹ := inv_anti₀ hx hu.le
+      have h2 : 0 ≤ u⁻¹ := inv_nonneg.mpr hu_pos.le
+      have hpow : u⁻¹ ^ 6 ≤ x⁻¹ ^ 6 := pow_le_pow_left₀ h2 h1 6
+      linarith
+    have hge1 : ∀ u ∈ Ioi x, 1 ≤ u * P u - P' u := fun u hu => by
+      rw [hid u (hx.trans hu).ne']; linarith [pow_nonneg (inv_nonneg.mpr (hx.trans hu).le) 6]
+    simpa [P, one_div, inv_pow] using
+      (gaussian_tail_inv_poly_bounds hx P P' hderiv hcontP' htendP hbd).2 hge1
+
+private def expPoly10 (y : ℝ) : ℝ :=
+  1 + y + y ^ 2 / 2 + y ^ 3 / 6 + y ^ 4 / 24 + y ^ 5 / 120 +
+    y ^ 6 / 720 + y ^ 7 / 5040 + y ^ 8 / 40320 + y ^ 9 / 362880
+
+private lemma expPoly10_eq_sum (y : ℝ) :
+    expPoly10 y = ∑ m ∈ Finset.range 10, y ^ m / m.factorial := by
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
+  dsimp [expPoly10]
+  norm_num
+
+private lemma exp_rat_bounds {q : ℝ} (hq0 : 0 ≤ q) (hq8 : q ≤ 8) :
+    expPoly10 (q / 8) ^ 8 ≤ Real.exp q ∧
+    Real.exp q ≤ (expPoly10 (q / 8) + (q / 8) ^ 10 * 11 / 36288000) ^ 8 := by
+  have hy0 : 0 ≤ q / 8 := by linarith
+  have hy1 : q / 8 ≤ 1 := by linarith
+  have hlo : expPoly10 (q / 8) ≤ Real.exp (q / 8) := by
+    rw [expPoly10_eq_sum]
+    exact Real.sum_le_exp_of_nonneg hy0 10
+  have hhi : Real.exp (q / 8) ≤ expPoly10 (q / 8) + (q / 8) ^ 10 * 11 / 36288000 := by
+    rw [expPoly10_eq_sum]
+    have hb := Real.exp_bound' hy0 hy1 (n := 10) (by norm_num)
+    convert hb using 2
+    norm_num [Nat.factorial]
+  have hpoly_nn : 0 ≤ expPoly10 (q / 8) := by
+    rw [expPoly10_eq_sum]
+    exact Finset.sum_nonneg fun m _ => div_nonneg (pow_nonneg hy0 m) (Nat.cast_nonneg _)
+  have hexp8 : Real.exp q = Real.exp (q / 8) ^ 8 := by
+    rw [← Real.exp_nat_mul]
+    congr 1; ring
+  rw [hexp8]
+  exact ⟨pow_le_pow_left₀ hpoly_nn hlo 8, pow_le_pow_left₀ (Real.exp_pos _).le hhi 8⟩
+
+private lemma exp_upper_of_poly10 {q p_hi : ℝ} (hq0 : 0 ≤ q) (hq8 : q ≤ 8)
+    (hp : expPoly10 (q / 8) + (q / 8) ^ 10 * 11 / 36288000 ≤ p_hi) :
+    Real.exp q ≤ p_hi ^ 8 := by
+  have hpoly_nn : 0 ≤ expPoly10 (q / 8) := by
+    rw [expPoly10_eq_sum]
+    exact Finset.sum_nonneg fun m _ =>
+      div_nonneg (pow_nonneg (by linarith) m) (Nat.cast_nonneg _)
+  have hterm_nn : 0 ≤ (q / 8) ^ 10 * 11 / 36288000 := by positivity
+  exact (exp_rat_bounds hq0 hq8).2.trans (pow_le_pow_left₀ (by linarith) hp 8)
+
+private lemma exp_lower_of_poly10 {q p_lo : ℝ} (hq0 : 0 ≤ q) (hq8 : q ≤ 8)
+    (hp_nn : 0 ≤ p_lo) (hp : p_lo ≤ expPoly10 (q / 8)) :
+    p_lo ^ 8 ≤ Real.exp q :=
+  (pow_le_pow_left₀ hp_nn hp 8).trans (exp_rat_bounds hq0 hq8).1
+
+private lemma gaussianReal_sigma_sq_one_sided_eq {σ a : ℝ} (hσ : 0 < σ) :
+    let v : ℝ≥0 := ⟨σ ^ 2, sq_nonneg σ⟩
+    gaussianReal 0 v {z | a * σ ≤ z} = gaussianReal 0 1 {z | a ≤ z} := by
+  intro v
+  have hmap : (gaussianReal 0 1).map (σ * ·) = gaussianReal 0 v := by
+    simpa [v] using gaussianReal_map_const_mul (μ := (0 : ℝ)) (v := (1 : ℝ≥0)) σ
+  change gaussianReal 0 v (Ici (a * σ)) = gaussianReal 0 1 (Ici a)
+  rw [← hmap, Measure.map_apply (measurable_id'.const_mul σ) measurableSet_Ici]
+  congr 1
+  ext y
+  simp only [Set.mem_preimage, Set.mem_Ici]
+  rw [mul_comm σ y, mul_le_mul_iff_left₀ hσ]
+
+private lemma gaussianReal_sigma_sq_two_sided_eq {σ a : ℝ} (hσ : 0 < σ) (ha : 0 < a) :
+    let v : ℝ≥0 := ⟨σ ^ 2, sq_nonneg σ⟩
+    (gaussianReal 0 v).prod (gaussianReal 0 v) {p | a ^ 2 ≤ p.1 ^ 2 / σ ^ 2} =
+      ENNReal.ofReal 2 * gaussianReal 0 1 {z | a ≤ z} := by
+  intro v
+  let μ := gaussianReal 0 v
+  have hprod : μ.prod μ {p | a ^ 2 ≤ p.1 ^ 2 / σ ^ 2} = μ {x | a ^ 2 ≤ x ^ 2 / σ ^ 2} := by
+    have hset : {p : ℝ × ℝ | a ^ 2 ≤ p.1 ^ 2 / σ ^ 2} = {x : ℝ | a ^ 2 ≤ x ^ 2 / σ ^ 2} ×ˢ Set.univ := by
+      ext p; simp
+    rw [hset, Measure.prod_prod, measure_univ, mul_one]
+  rw [hprod]
+  have hset : {x : ℝ | a ^ 2 ≤ x ^ 2 / σ ^ 2} = Ici (a * σ) ∪ Iic (-(a * σ)) := by
+    ext x
+    simp only [Set.mem_setOf_eq, Set.mem_union, Set.mem_Ici, Set.mem_Iic]
+    rw [le_div_iff₀ (sq_pos_of_pos hσ), ← mul_pow, sq_le_sq, abs_of_nonneg (mul_pos ha hσ).le]
+    by_cases hx : 0 ≤ x
+    · rw [abs_of_nonneg hx]
+      exact ⟨fun h => Or.inl h, fun h => h.elim id fun h2 => by linarith [mul_pos ha hσ]⟩
+    · rw [abs_of_neg (not_le.mp hx)]
+      exact ⟨fun h => Or.inr (by linarith), fun h => h.elim (fun h1 => by linarith [mul_pos ha hσ]) (fun h2 => by linarith)⟩
+  have hdisj : Disjoint (Ici (a * σ)) (Iic (-(a * σ))) := Set.disjoint_left.mpr fun x h1 h2 => by
+    rw [Set.mem_Ici] at h1; rw [Set.mem_Iic] at h2; linarith [mul_pos ha hσ]
+  rw [hset, measure_union hdisj measurableSet_Iic]
+  have hpos_eq : μ (Ici (a * σ)) = gaussianReal 0 1 {z | a ≤ z} :=
+    gaussianReal_sigma_sq_one_sided_eq hσ
+  have hneg_eq : μ (Iic (-(a * σ))) = gaussianReal 0 1 {z | a ≤ z} := by
+    have hmap : (gaussianReal 0 1).map (σ * ·) = μ := by
+      simpa [μ, v] using gaussianReal_map_const_mul (μ := (0 : ℝ)) (v := (1 : ℝ≥0)) σ
+    have h1 : μ (Iic (-(a * σ))) = gaussianReal 0 1 (Iic (-a)) := by
+      rw [← hmap, Measure.map_apply (measurable_id'.const_mul σ) measurableSet_Iic]
+      congr 1; ext y; simp only [Set.mem_preimage, Set.mem_Iic]
+      rw [show -(a * σ) = σ * (-a) by ring, mul_le_mul_iff_right₀ hσ]
+    have h2 : gaussianReal 0 1 (Iic (-a)) = gaussianReal 0 1 (Ici a) := by
+      have hneg := gaussianReal_map_neg (μ := (0 : ℝ)) (v := (1 : ℝ≥0))
+      rw [neg_zero] at hneg
+      conv_lhs => rw [← hneg, Measure.map_apply measurable_neg measurableSet_Iic]
+      congr 1; ext y; simp
+    rw [h1, h2]; rfl
+  rw [hpos_eq, hneg_eq, ← two_mul]
+  congr 1
+  norm_num
+
+private lemma chi2_two_sided_match_to_std {σ x2 t_2s : ℝ}
+    (hσ : 0 < σ) (hx2 : 0 < x2)
+    (hmatch : (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩).prod (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩)
+        {p | t_2s ≤ p.1 ^ 2 / σ ^ 2} =
+      (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩).prod (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩)
+        {p | x2 ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2}) :
+    ENNReal.ofReal 2 * gaussianReal 0 1 {z | Real.sqrt t_2s ≤ z} =
+      ENNReal.ofReal (Real.exp (-x2 / 2)) := by
+  let v : ℝ≥0 := ⟨σ ^ 2, sq_nonneg σ⟩
+  have hv : v ≠ 0 := NNReal.coe_ne_zero.mp (sq_pos_of_pos hσ).ne'
+  have ht2s : 0 < t_2s := chi2_two_sided_threshold_pos v hv hσ hx2 hmatch
+  have hz_pos : 0 < Real.sqrt t_2s := Real.sqrt_pos.mpr ht2s
+  have h1 : (gaussianReal 0 v).prod (gaussianReal 0 v) {p | t_2s ≤ p.1 ^ 2 / σ ^ 2} =
+      ENNReal.ofReal 2 * gaussianReal 0 1 {z | Real.sqrt t_2s ≤ z} := by
+    have hset : {p : ℝ × ℝ | t_2s ≤ p.1 ^ 2 / σ ^ 2} =
+        {p : ℝ × ℝ | (Real.sqrt t_2s) ^ 2 ≤ p.1 ^ 2 / σ ^ 2} := by
+      ext p; simp only [Set.mem_setOf_eq, Real.sq_sqrt ht2s.le]
+    rw [hset]
+    exact gaussianReal_sigma_sq_two_sided_eq hσ hz_pos
+  rw [← h1]
+  exact hmatch.trans (chi2_two_survival_sigma_sq_eq hσ hx2.le)
+
+private lemma chi2_one_sided_match_to_std {σ x2 z_1s : ℝ}
+    (hσ : 0 < σ) (hx2 : 0 ≤ x2)
+    (hmatch : gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩ {z | z_1s * σ ≤ z} =
+      (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩).prod (gaussianReal 0 ⟨σ ^ 2, sq_nonneg σ⟩)
+        {p | x2 ≤ (p.1 ^ 2 + p.2 ^ 2) / σ ^ 2}) :
+    ENNReal.ofReal 1 * gaussianReal 0 1 {z | z_1s ≤ z} =
+      ENNReal.ofReal (Real.exp (-x2 / 2)) := by
+  have h1 := (gaussianReal_sigma_sq_one_sided_eq (a := z_1s) hσ).symm.trans hmatch
+  have h2 := h1.trans (chi2_two_survival_sigma_sq_eq hσ hx2)
+  simpa using h2
+
+private lemma z_twoway_half_div_eq_sqrt {W₁ N₁ W₂ N₂ σ : ℝ}
+    (hW₁ : 0 ≤ W₁) (hW₂ : 0 ≤ W₂) (hN₁ : 0 < N₁) (hN₂ : 0 < N₂) (hσ : 0 < σ) :
+    Z_twoway W₁ N₁ W₂ N₂ (1 / 2) / σ = Real.sqrt ((W₁ ^ 2 / N₁ + W₂ ^ 2 / N₂) / σ ^ 2) := by
+  have htw := Z_twoway_both_nonneg hW₁ hW₂ hN₁ hN₂ (by norm_num : (1 / 2 : ℝ) < 1)
+  have hg : gamma (1 / 2 : ℝ) = 2 := by unfold gamma; norm_num
+  have hz1 : Z_alpha W₁ N₁ (1 / 2) ^ (2 : ℝ) = W₁ ^ 2 / N₁ := by
+    unfold Z_alpha
+    rw [Real.div_rpow hW₁ (Real.rpow_nonneg hN₁.le _), ← Real.rpow_mul hN₁.le,
+        show (1 / 2 : ℝ) * 2 = 1 by norm_num, Real.rpow_one, Real.rpow_two]
+  have hz2 : Z_alpha W₂ N₂ (1 / 2) ^ (2 : ℝ) = W₂ ^ 2 / N₂ := by
+    unfold Z_alpha
+    rw [Real.div_rpow hW₂ (Real.rpow_nonneg hN₂.le _), ← Real.rpow_mul hN₂.le,
+        show (1 / 2 : ℝ) * 2 = 1 by norm_num, Real.rpow_one, Real.rpow_two]
+  rw [htw, hg, hz1, hz2, ← Real.sqrt_eq_rpow]
+  rw [Real.sqrt_div (add_nonneg (div_nonneg (sq_nonneg _) hN₁.le) (div_nonneg (sq_nonneg _) hN₂.le))]
+  rw [Real.sqrt_sq hσ.le]
+
+private lemma chi2_shrinkage_of_mills_bounds
+    {x2 s_lo s_hi mult zl zu zl2 zu2 p_hi p_lo : ℝ}
+    (hx2 : 0 < x2) (_hs0 : 0 ≤ s_lo) (_hs_lt : s_lo < s_hi) (hs1 : s_hi < 1)
+    (hm_pos : 0 < mult)
+    (hzl_pos : 0 < zl) (hzu_pos : 0 < zu)
+    (hzl : zl ^ 2 < (1 - s_lo) ^ 2 * x2) (hzu : (1 - s_lo) ^ 2 * x2 < zu ^ 2)
+    (hzl2_pos : 0 < zl2) (hzu2_pos : 0 < zu2)
+    (hzl2 : zl2 ^ 2 < (1 - s_hi) ^ 2 * x2) (hzu2 : (1 - s_hi) ^ 2 * x2 < zu2 ^ 2)
+    (hexp_hi : Real.exp (x2 * (1 - (1 - s_lo) ^ 2) / 2) ≤ p_hi ^ 8)
+    (hp_lo_nn : 0 ≤ p_lo)
+    (hexp_lo : p_lo ^ 8 ≤ Real.exp (x2 * (1 - (1 - s_hi) ^ 2) / 2))
+    (hpoly_lo_nn : 0 ≤ 1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7)
+    (hcert_lo :
+      (mult * (1 / zl - 1 / zu ^ 3 + 3 / zl ^ 5) * p_hi ^ 8) ^ 2 < 2 * (3141592 / 1000000 : ℝ))
+    (hcert_hi :
+      2 * (3141593 / 1000000 : ℝ) <
+        (mult * (1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7) * p_lo ^ 8) ^ 2)
+    {z_star : ℝ}
+    (hmatch : ENNReal.ofReal mult * gaussianReal 0 1 {z | z_star ≤ z} =
+      ENNReal.ofReal (Real.exp (-x2 / 2))) :
+    s_lo < 1 - z_star / Real.sqrt x2 ∧ 1 - z_star / Real.sqrt x2 < s_hi := by
+  let x : ℝ := Real.sqrt x2
+  have hx : 0 < x := Real.sqrt_pos.mpr hx2
+  have h1lo : 0 < 1 - s_lo := by linarith
+  have h1hi : 0 < 1 - s_hi := by linarith
+  let z_hi : ℝ := (1 - s_lo) * x
+  let z_lo : ℝ := (1 - s_hi) * x
+  have hz_hi_pos : 0 < z_hi := mul_pos h1lo hx
+  have hz_lo_pos : 0 < z_lo := mul_pos h1hi hx
+  have hzhi_sq : z_hi ^ 2 = (1 - s_lo) ^ 2 * x2 := by
+    dsimp [z_hi, x]; rw [mul_pow, Real.sq_sqrt hx2.le]
+  have hzlo_sq : z_lo ^ 2 = (1 - s_hi) ^ 2 * x2 := by
+    dsimp [z_lo, x]; rw [mul_pow, Real.sq_sqrt hx2.le]
+  have hzhi_gt : zl < z_hi := by
+    have h := Real.sqrt_lt_sqrt (sq_nonneg zl) (hzl.trans_eq hzhi_sq.symm)
+    rwa [Real.sqrt_sq hzl_pos.le, Real.sqrt_sq hz_hi_pos.le] at h
+  have hzhi_lt : z_hi < zu := by
+    have h := Real.sqrt_lt_sqrt (sq_nonneg z_hi) (hzhi_sq.symm ▸ hzu)
+    rwa [Real.sqrt_sq hz_hi_pos.le, Real.sqrt_sq hzu_pos.le] at h
+  have hzlo_gt : zl2 < z_lo := by
+    have h := Real.sqrt_lt_sqrt (sq_nonneg zl2) (hzl2.trans_eq hzlo_sq.symm)
+    rwa [Real.sqrt_sq hzl2_pos.le, Real.sqrt_sq hz_lo_pos.le] at h
+  have hzlo_lt : z_lo < zu2 := by
+    have h := Real.sqrt_lt_sqrt (sq_nonneg z_lo) (hzlo_sq.symm ▸ hzu2)
+    rwa [Real.sqrt_sq hz_lo_pos.le, Real.sqrt_sq hzu2_pos.le] at h
+  have hstar_lt : z_star < z_hi := by
+    let q := x2 * (1 - (1 - s_lo) ^ 2) / 2
+    have hpoly_hi : 1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5 ≤ 1 / zl - 1 / zu ^ 3 + 3 / zl ^ 5 := by
+      have h1 : 1 / z_hi < 1 / zl := one_div_lt_one_div_of_lt hzl_pos hzhi_gt
+      have h3 : 1 / zu ^ 3 < 1 / z_hi ^ 3 := one_div_lt_one_div_of_lt (pow_pos hz_hi_pos 3)
+        (pow_lt_pow_left₀ hzhi_lt hz_hi_pos.le (by omega))
+      have h5 : 3 / z_hi ^ 5 < 3 / zl ^ 5 := div_lt_div_of_pos_left (by norm_num) (pow_pos hzl_pos 5)
+        (pow_lt_pow_left₀ hzhi_gt hzl_pos.le (by omega))
+      linarith
+    have hpoly_hi_nn : 0 ≤ 1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5 := by
+      rw [show 1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5 =
+          ((z_hi ^ 2 - 1 / 2) ^ 2 + 11 / 4) / z_hi ^ 5 by field_simp [hz_hi_pos.ne']; ring]
+      positivity
+    have hsqrt_pi : 2 * (3141592 / 1000000 : ℝ) < 2 * π := by linarith [Real.pi_gt_d6]
+    have hprod_lt : mult * (1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) * Real.exp q < √(2 * π) := by
+      have hle1 : mult * (1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) * Real.exp q ≤
+          mult * (1 / zl - 1 / zu ^ 3 + 3 / zl ^ 5) * p_hi ^ 8 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hpoly_hi hm_pos.le) hexp_hi (Real.exp_pos q).le
+          (mul_nonneg hm_pos.le (hpoly_hi_nn.trans hpoly_hi))
+      have hsq_lt : (mult * (1 / zl - 1 / zu ^ 3 + 3 / zl ^ 5) * p_hi ^ 8) ^ 2 < 2 * π :=
+        hcert_lo.trans hsqrt_pi
+      have hrt := Real.sqrt_lt_sqrt (sq_nonneg _) hsq_lt
+      have hp_hi_pos : 0 < p_hi ^ 8 := lt_of_lt_of_le (Real.exp_pos q) hexp_hi
+      rw [Real.sqrt_sq (mul_nonneg (mul_nonneg hm_pos.le (hpoly_hi_nn.trans hpoly_hi)) hp_hi_pos.le)] at hrt
+      exact hle1.trans_lt hrt
+    have hexp_eq : Real.exp (-z_hi ^ 2 / 2) = Real.exp (-x2 / 2) * Real.exp q := by
+      rw [← Real.exp_add]
+      congr 1
+      dsimp [q]
+      rw [hzhi_sq]
+      ring
+    have htail_hi := (gaussian_tail_asymptotic_bounds hz_hi_pos).2
+    have hmul_tail : ENNReal.ofReal mult * gaussianReal 0 1 {z | z_hi ≤ z} ≤
+        ENNReal.ofReal (mult * ((1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) *
+          (Real.exp (-z_hi ^ 2 / 2) / √(2 * π)))) := by
+      have hle := mul_le_mul_right htail_hi (ENNReal.ofReal mult)
+      rwa [← ENNReal.ofReal_mul hm_pos.le] at hle
+    have hnum_lt :
+        mult * ((1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) * (Real.exp (-z_hi ^ 2 / 2) / √(2 * π))) <
+          Real.exp (-x2 / 2) := by
+      rw [hexp_eq]
+      have hre :
+          mult * ((1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) *
+            ((Real.exp (-x2 / 2) * Real.exp q) / √(2 * π))) =
+          Real.exp (-x2 / 2) * ((mult * (1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) * Real.exp q) / √(2 * π)) := by
+        ring
+      rw [hre]
+      have hlt1 : (mult * (1 / z_hi - 1 / z_hi ^ 3 + 3 / z_hi ^ 5) * Real.exp q) / √(2 * π) < 1 :=
+        (div_lt_one (by positivity : 0 < √(2 * π))).mpr hprod_lt
+      exact mul_lt_of_lt_one_right (Real.exp_pos (-x2 / 2)) hlt1
+    have hstrict_enn : ENNReal.ofReal mult * gaussianReal 0 1 {z | z_hi ≤ z} <
+        ENNReal.ofReal (Real.exp (-x2 / 2)) := by
+      refine hmul_tail.trans_lt ((ENNReal.ofReal_lt_ofReal_iff (Real.exp_pos _)).mpr hnum_lt)
+    rw [← hmatch] at hstrict_enn
+    by_contra hge
+    have hmono : gaussianReal 0 1 {z | z_star ≤ z} ≤ gaussianReal 0 1 {z | z_hi ≤ z} :=
+      measure_mono fun z hz => (not_lt.mp hge).trans hz
+    exact hstrict_enn.not_ge (mul_le_mul_right hmono (ENNReal.ofReal mult))
+  have hstar_gt : z_lo < z_star := by
+    let q := x2 * (1 - (1 - s_hi) ^ 2) / 2
+    have hpoly_lo :
+        1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7 ≤
+          1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7 := by
+      have h1 : 1 / zu2 < 1 / z_lo := one_div_lt_one_div_of_lt hz_lo_pos hzlo_lt
+      have h3 : 1 / z_lo ^ 3 < 1 / zl2 ^ 3 := one_div_lt_one_div_of_lt (pow_pos hzl2_pos 3)
+        (pow_lt_pow_left₀ hzlo_gt hzl2_pos.le (by omega))
+      have h5 : 3 / zu2 ^ 5 < 3 / z_lo ^ 5 := div_lt_div_of_pos_left (by norm_num) (pow_pos hz_lo_pos 5)
+        (pow_lt_pow_left₀ hzlo_lt hz_lo_pos.le (by omega))
+      have h7 : 15 / z_lo ^ 7 < 15 / zl2 ^ 7 := div_lt_div_of_pos_left (by norm_num) (pow_pos hzl2_pos 7)
+        (pow_lt_pow_left₀ hzlo_gt hzl2_pos.le (by omega))
+      linarith
+    have hsqrt_pi : 2 * π < 2 * (3141593 / 1000000 : ℝ) := by linarith [Real.pi_lt_d6]
+    have hprod_gt : √(2 * π) < mult * (1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) * Real.exp q := by
+      have hsq_gt : 2 * π < (mult * (1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7) * p_lo ^ 8) ^ 2 :=
+        hsqrt_pi.trans hcert_hi
+      have hrt := Real.sqrt_lt_sqrt (by positivity) hsq_gt
+      rw [Real.sqrt_sq (mul_nonneg (mul_nonneg hm_pos.le hpoly_lo_nn) (pow_nonneg hp_lo_nn 8))] at hrt
+      have hle2 : mult * (1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7) * p_lo ^ 8 ≤
+          mult * (1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) * Real.exp q :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hpoly_lo hm_pos.le) hexp_lo (pow_nonneg hp_lo_nn 8)
+          (mul_nonneg hm_pos.le (hpoly_lo_nn.trans hpoly_lo))
+      exact hrt.trans_le hle2
+    have hexp_eq : Real.exp (-z_lo ^ 2 / 2) = Real.exp (-x2 / 2) * Real.exp q := by
+      rw [← Real.exp_add]
+      congr 1
+      dsimp [q]
+      rw [hzlo_sq]
+      ring
+    have htail_lo := (gaussian_tail_asymptotic_bounds hz_lo_pos).1
+    have hmul_tail :
+        ENNReal.ofReal (mult * ((1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) *
+          (Real.exp (-z_lo ^ 2 / 2) / √(2 * π)))) ≤
+        ENNReal.ofReal mult * gaussianReal 0 1 {z | z_lo ≤ z} := by
+      have hle := mul_le_mul_right htail_lo (ENNReal.ofReal mult)
+      rwa [← ENNReal.ofReal_mul hm_pos.le] at hle
+    have hnum_gt :
+        Real.exp (-x2 / 2) <
+          mult * ((1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) *
+            (Real.exp (-z_lo ^ 2 / 2) / √(2 * π))) := by
+      rw [hexp_eq]
+      have hre :
+          mult * ((1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) *
+            ((Real.exp (-x2 / 2) * Real.exp q) / √(2 * π))) =
+          Real.exp (-x2 / 2) * ((mult * (1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) * Real.exp q) / √(2 * π)) := by
+        ring
+      rw [hre]
+      have hgt1 : 1 < (mult * (1 / z_lo - 1 / z_lo ^ 3 + 3 / z_lo ^ 5 - 15 / z_lo ^ 7) * Real.exp q) / √(2 * π) :=
+        (one_lt_div (by positivity : 0 < √(2 * π))).mpr hprod_gt
+      exact lt_mul_of_one_lt_right (Real.exp_pos (-x2 / 2)) hgt1
+    have hstrict_enn : ENNReal.ofReal (Real.exp (-x2 / 2)) <
+        ENNReal.ofReal mult * gaussianReal 0 1 {z | z_lo ≤ z} := by
+      refine ((ENNReal.ofReal_lt_ofReal_iff ((Real.exp_pos (-x2 / 2)).trans hnum_gt)).mpr hnum_gt).trans_le hmul_tail
+    rw [← hmatch] at hstrict_enn
+    by_contra hle
+    have hmono : gaussianReal 0 1 {z | z_lo ≤ z} ≤ gaussianReal 0 1 {z | z_star ≤ z} :=
+      measure_mono fun z hz => (not_lt.mp hle).trans hz
+    exact hstrict_enn.not_ge (mul_le_mul_right hmono (ENNReal.ofReal mult))
+  refine ⟨?_, ?_⟩
+  · dsimp [z_hi] at hstar_lt
+    have h1 : z_star / x < 1 - s_lo := (div_lt_iff₀ hx).mpr hstar_lt
+    linarith
+  · dsimp [z_lo] at hstar_gt
+    have h1 : 1 - s_hi < z_star / x := (lt_div_iff₀ hx).mpr hstar_gt
+    linarith
+
+private lemma chi2_rat_shrinkage_step
+    (x2_num x2_den s_lo s_hi mult zl zu zl2 zu2 p_hi p_lo : ℝ)
+    {z_star : ℝ}
+    (hmatch : ENNReal.ofReal mult * gaussianReal 0 1 {z | z_star ≤ z} =
+      ENNReal.ofReal (Real.exp (-(x2_num / x2_den) / 2)))
+    (hx2_den : 0 < x2_den := by norm_num) (hx2_num : 0 < x2_num := by norm_num)
+    (hs0 : 0 ≤ s_lo := by norm_num) (hs_lt : s_lo < s_hi := by norm_num)
+    (hs1 : s_hi < 1 := by norm_num) (hm_pos : 0 < mult := by norm_num)
+    (hzl_pos : 0 < zl := by norm_num) (hzu_pos : 0 < zu := by norm_num)
+    (hzl : zl ^ 2 * x2_den < (1 - s_lo) ^ 2 * x2_num := by norm_num)
+    (hzu : (1 - s_lo) ^ 2 * x2_num < zu ^ 2 * x2_den := by norm_num)
+    (hzl2_pos : 0 < zl2 := by norm_num) (hzu2_pos : 0 < zu2 := by norm_num)
+    (hzl2 : zl2 ^ 2 * x2_den < (1 - s_hi) ^ 2 * x2_num := by norm_num)
+    (hzu2 : (1 - s_hi) ^ 2 * x2_num < zu2 ^ 2 * x2_den := by norm_num)
+    (hq0 : 0 ≤ (x2_num / x2_den) * (1 - (1 - s_lo) ^ 2) / 2 := by norm_num)
+    (hq0_8 : (x2_num / x2_den) * (1 - (1 - s_lo) ^ 2) / 2 ≤ 8 := by norm_num)
+    (hq1 : 0 ≤ (x2_num / x2_den) * (1 - (1 - s_hi) ^ 2) / 2 := by norm_num)
+    (hq1_8 : (x2_num / x2_den) * (1 - (1 - s_hi) ^ 2) / 2 ≤ 8 := by norm_num)
+    (hp_hi : expPoly10 (((x2_num / x2_den) * (1 - (1 - s_lo) ^ 2) / 2) / 8) +
+        (((x2_num / x2_den) * (1 - (1 - s_lo) ^ 2) / 2) / 8) ^ 10 * 11 / 36288000 ≤ p_hi := by
+        norm_num [expPoly10])
+    (hp_lo_nn : 0 ≤ p_lo := by norm_num)
+    (hp_lo : p_lo ≤ expPoly10 (((x2_num / x2_den) * (1 - (1 - s_hi) ^ 2) / 2) / 8) := by
+        norm_num [expPoly10])
+    (hpoly_lo_nn : 0 ≤ 1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7 := by norm_num)
+    (hcert_lo :
+      (mult * (1 / zl - 1 / zu ^ 3 + 3 / zl ^ 5) * p_hi ^ 8) ^ 2 < 2 * (3141592 / 1000000 : ℝ) := by
+        norm_num)
+    (hcert_hi :
+      2 * (3141593 / 1000000 : ℝ) <
+        (mult * (1 / zu2 - 1 / zl2 ^ 3 + 3 / zu2 ^ 5 - 15 / zl2 ^ 7) * p_lo ^ 8) ^ 2 := by
+        norm_num) :
+    s_lo < 1 - z_star / Real.sqrt (x2_num / x2_den) ∧
+      1 - z_star / Real.sqrt (x2_num / x2_den) < s_hi :=
+  chi2_shrinkage_of_mills_bounds (div_pos hx2_num hx2_den) hs0 hs_lt hs1 hm_pos
+    hzl_pos hzu_pos
+    (by rw [← mul_div_assoc]; exact (lt_div_iff₀ hx2_den).mpr hzl)
+    (by rw [← mul_div_assoc]; exact (div_lt_iff₀ hx2_den).mpr hzu)
+    hzl2_pos hzu2_pos
+    (by rw [← mul_div_assoc]; exact (lt_div_iff₀ hx2_den).mpr hzl2)
+    (by rw [← mul_div_assoc]; exact (div_lt_iff₀ hx2_den).mpr hzu2)
+    (exp_upper_of_poly10 hq0 hq0_8 hp_hi) hp_lo_nn (exp_lower_of_poly10 hq1 hq1_8 hp_lo_nn hp_lo)
+    hpoly_lo_nn hcert_lo hcert_hi hmatch
+
+/-- Appendix B (`app:twoway`, Null calibration): for `σ = 0.065` and the two-way career records of
+Ruth `(162.3, 10628, 20.4, 4896)`, Ohtani `(38.4, 4947, 19.4, 2479)`, Rogan
+`(20.5, 2326, 37.3, 6063)`, and Dihigo `(12.4, 1673, 10.0, 1702)`, matching the `χ²_2` tail
+survival probability `P((Z₁² + Z₂²)/σ² ≥ (Z_{1/2,2D}/σ)²)` to two-sided `χ²_1` (`P(Z₁²/σ² ≥ t_2s)`)
+and one-sided normal (`P(Z₁ ≥ z_1s σ)`) shrinks `Z_{1/2,2D}` by `0.6%` (Ruth), `2.4%` (Ohtani),
+`2.6%` (Rogan), `5.7%` (Dihigo) two-sided, and `0.7%`, `3.1%`, `3.3%`, `7.7%` one-sided.
+(Existence of all matched pairs `(t_2s, z_1s)` is guaranteed by `chi2_calibration_exists`.) -/
+theorem paper_chi2_calibration_examples
+    {tr2 zr1 to2 zo1 tro2 zro1 td2 zd1 : ℝ}
+    (htr2 :
+      (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | tr2 ≤ p.1 ^ 2 / (65 / 1000 : ℝ) ^ 2} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hzr1 :
+      gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩ {z | zr1 * (65 / 1000) ≤ z} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hto2 :
+      (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | to2 ≤ p.1 ^ 2 / (65 / 1000 : ℝ) ^ 2} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hzo1 :
+      gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩ {z | zo1 * (65 / 1000) ≤ z} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (htro2 :
+      (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | tro2 ≤ p.1 ^ 2 / (65 / 1000 : ℝ) ^ 2} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hzro1 :
+      gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩ {z | zro1 * (65 / 1000) ≤ z} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (htd2 :
+      (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | td2 ≤ p.1 ^ 2 / (65 / 1000 : ℝ) ^ 2} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hzd1 :
+      gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩ {z | zd1 * (65 / 1000) ≤ z} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2}) :
+    ((0.0055 : ℝ) < 1 - Real.sqrt tr2 / (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) ∧
+     1 - Real.sqrt tr2 / (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) < (0.0065 : ℝ)) ∧
+    ((0.0065 : ℝ) < 1 - zr1 / (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) ∧
+     1 - zr1 / (Z_twoway (1623 / 10) 10628 (204 / 10) 4896 (1 / 2) / (65 / 1000)) < (0.0075 : ℝ)) ∧
+    ((0.0235 : ℝ) < 1 - Real.sqrt to2 / (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) ∧
+     1 - Real.sqrt to2 / (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) < (0.0245 : ℝ)) ∧
+    ((0.0305 : ℝ) < 1 - zo1 / (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) ∧
+     1 - zo1 / (Z_twoway (384 / 10) 4947 (194 / 10) 2479 (1 / 2) / (65 / 1000)) < (0.0315 : ℝ)) ∧
+    ((0.0255 : ℝ) < 1 - Real.sqrt tro2 / (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) ∧
+     1 - Real.sqrt tro2 / (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) < (0.0265 : ℝ)) ∧
+    ((0.0325 : ℝ) < 1 - zro1 / (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) ∧
+     1 - zro1 / (Z_twoway (205 / 10) 2326 (373 / 10) 6063 (1 / 2) / (65 / 1000)) < (0.0335 : ℝ)) ∧
+    ((0.0565 : ℝ) < 1 - Real.sqrt td2 / (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) ∧
+     1 - Real.sqrt td2 / (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) < (0.0575 : ℝ)) ∧
+    ((0.0765 : ℝ) < 1 - zd1 / (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) ∧
+     1 - zd1 / (Z_twoway (124 / 10) 1673 10 1702 (1 / 2) / (65 / 1000)) < (0.0775 : ℝ)) := by
+  have hzr_eq := z_twoway_half_div_eq_sqrt
+    (by norm_num : (0 : ℝ) ≤ 1623 / 10) (by norm_num : (0 : ℝ) ≤ 204 / 10)
+    (by norm_num : (0 : ℝ) < 10628) (by norm_num : (0 : ℝ) < 4896) (by norm_num : (0 : ℝ) < 65 / 1000)
+  have hzo_eq := z_twoway_half_div_eq_sqrt
+    (by norm_num : (0 : ℝ) ≤ 384 / 10) (by norm_num : (0 : ℝ) ≤ 194 / 10)
+    (by norm_num : (0 : ℝ) < 4947) (by norm_num : (0 : ℝ) < 2479) (by norm_num : (0 : ℝ) < 65 / 1000)
+  have hzro_eq := z_twoway_half_div_eq_sqrt
+    (by norm_num : (0 : ℝ) ≤ 205 / 10) (by norm_num : (0 : ℝ) ≤ 373 / 10)
+    (by norm_num : (0 : ℝ) < 2326) (by norm_num : (0 : ℝ) < 6063) (by norm_num : (0 : ℝ) < 65 / 1000)
+  have hzd_eq := z_twoway_half_div_eq_sqrt
+    (by norm_num : (0 : ℝ) ≤ 124 / 10) (by norm_num : (0 : ℝ) ≤ 10)
+    (by norm_num : (0 : ℝ) < 1673) (by norm_num : (0 : ℝ) < 1702) (by norm_num : (0 : ℝ) < 65 / 1000)
+  have hxr : ((1623 / 10 : ℝ) ^ 2 / 10628 + (204 / 10 : ℝ) ^ 2 / 4896) / (65 / 1000 : ℝ) ^ 2 =
+      272446700 / 449033 := by norm_num
+  have hxo : ((384 / 10 : ℝ) ^ 2 / 4947 + (194 / 10 : ℝ) ^ 2 / 2479) / (65 / 1000 : ℝ) ^ 2 =
+      73563828800 / 690850199 := by norm_num
+  have hxro : ((205 / 10 : ℝ) ^ 2 / 2326 + (373 / 10 : ℝ) ^ 2 / 6063) / (65 / 1000 : ℝ) ^ 2 =
+      115682325800 / 1191664461 := by norm_num
+  have hxd : ((124 / 10 : ℝ) ^ 2 / 1673 + (10 : ℝ) ^ 2 / 1702) / (65 / 1000 : ℝ) ^ 2 =
+      8579990400 / 240609187 := by norm_num
+  rw [hzr_eq, Real.sq_sqrt (by positivity), hxr] at htr2 hzr1
+  rw [hzo_eq, Real.sq_sqrt (by positivity), hxo] at hto2 hzo1
+  rw [hzro_eq, Real.sq_sqrt (by positivity), hxro] at htro2 hzro1
+  rw [hzd_eq, Real.sq_sqrt (by positivity), hxd] at htd2 hzd1
+  rw [hzr_eq, hxr, hzo_eq, hxo, hzro_eq, hxro, hzd_eq, hxd]
+  have hmr2 := chi2_two_sided_match_to_std (by norm_num) (by norm_num) htr2
+  have hmr1 := chi2_one_sided_match_to_std (by norm_num) (by norm_num) hzr1
+  have hmo2 := chi2_two_sided_match_to_std (by norm_num) (by norm_num) hto2
+  have hmo1 := chi2_one_sided_match_to_std (by norm_num) (by norm_num) hzo1
+  have hmro2 := chi2_two_sided_match_to_std (by norm_num) (by norm_num) htro2
+  have hmro1 := chi2_one_sided_match_to_std (by norm_num) (by norm_num) hzro1
+  have hmd2 := chi2_two_sided_match_to_std (by norm_num) (by norm_num) htd2
+  have hmd1 := chi2_one_sided_match_to_std (by norm_num) (by norm_num) hzd1
+  have hr2 := chi2_rat_shrinkage_step 272446700 449033 (55 / 10000) (65 / 10000) 2
+    (2449663 / 100000) (2449664 / 100000) (24472 / 1000) (2447201 / 100000)
+    (1515867 / 1000000) (1634561 / 1000000) hmr2
+  have hr1 := chi2_rat_shrinkage_step 272446700 449033 (65 / 10000) (75 / 10000) 1
+    (24472 / 1000) (2447201 / 100000) (2444737 / 100000) (2444738 / 100000)
+    (817281 / 500000) (1762417 / 1000000) hmr1
+  have ho2 := chi2_rat_shrinkage_step 73563828800 690850199 (235 / 10000) (245 / 10000) 2
+    (1007656 / 100000) (1007657 / 100000) (1006624 / 100000) (1006625 / 100000)
+    (85139 / 62500) (276007 / 200000) hmo2
+  have ho1 := chi2_rat_shrinkage_step 73563828800 690850199 (305 / 10000) (315 / 10000) 1
+    (1000433 / 100000) (1000434 / 100000) (999401 / 100000) (999402 / 100000)
+    (149149 / 100000) (1510851 / 1000000) hmo1
+  have hro2 := chi2_rat_shrinkage_step 115682325800 1191664461 (255 / 10000) (265 / 10000) 2
+    (960148 / 100000) (960149 / 100000) (959163 / 100000) (959164 / 100000)
+    (339321 / 250000) (68671 / 50000) hmro2
+  have hro1 := chi2_rat_shrinkage_step 115682325800 1191664461 (325 / 10000) (335 / 10000) 1
+    (953251 / 100000) (953252 / 100000) (952266 / 100000) (952267 / 100000)
+    (1473977 / 1000000) (1491373 / 1000000) hmro1
+  have hd2 := chi2_rat_shrinkage_step 8579990400 240609187 (565 / 10000) (575 / 10000) 2
+    (563416 / 100000) (563417 / 100000) (562818 / 100000) (562819 / 100000)
+    (1277277 / 1000000) (40083 / 31250) hmd2
+  have hd1 := chi2_rat_shrinkage_step 8579990400 240609187 (765 / 10000) (775 / 10000) 1
+    (551472 / 100000) (551473 / 100000) (550875 / 100000) (550876 / 100000)
+    (1388121 / 1000000) (696921 / 500000) hmd1
+  norm_num at hr2 hr1 ho2 ho1 hro2 hro1 hd2 hd1 ⊢
+  exact ⟨hr2, hr1, ho2, ho1, hro2, hro1, hd2, hd1⟩
+
+/-- Section 3.5 (`sec:twoway_theory`): multi-season conservativeness for concurrent two-way
+careers (`α ∈ [0, 1)`). When two roles share `S` concurrent seasons with non-negative WAR
+`w₁ j, w₂ j ≥ 0` and each role accumulates exposure `N_k ≥ S * E`, adding the roles across
+separate coordinates (`Z_{α,2D}`) is weakly below adding both roles' WAR within each equal-exposure
+season before applying the convex `γ`-th power (`γ = 1/(1-α)`). -/
+theorem concurrent_career_superadditive {ι : Type*} (s : Finset ι) (hs : s.Nonempty)
+    (w₁ w₂ : ι → ℝ) {E N₁ N₂ α : ℝ}
+    (h0 : 0 ≤ α) (h1 : α < 1)
+    (hw₁ : ∀ j ∈ s, 0 ≤ w₁ j) (hw₂ : ∀ j ∈ s, 0 ≤ w₂ j)
+    (hE : 0 < E) (hN₁ : (s.card : ℝ) * E ≤ N₁) (hN₂ : (s.card : ℝ) * E ≤ N₂) :
+    E ^ (gamma α - 1) *
+        (Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α) ^ gamma α ≤
+      ∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α ∧
+    E ^ α * Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α ≤
+      (∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α) ^ (1 / gamma α) := by
+  have h1α : 0 < 1 - α := sub_pos.mpr h1
+  have hS : (0 : ℝ) < s.card := Nat.cast_pos.mpr hs.card_pos
+  have hSE : 0 < (s.card : ℝ) * E := mul_pos hS hE
+  have hN₁_pos : 0 < N₁ := hSE.trans_le hN₁
+  have hN₂_pos : 0 < N₂ := hSE.trans_le hN₂
+  have hg_pos : 0 < gamma α := gamma_pos h1
+  have hg_ge1 : 1 ≤ gamma α := by
+    unfold gamma
+    exact (one_le_div h1α).mpr (by linarith)
+  have hg_sub_nn : 0 ≤ gamma α - 1 := sub_nonneg.mpr hg_ge1
+  have hαg : α * gamma α = gamma α - 1 := by
+    unfold gamma
+    field_simp [h1α.ne']
+    ring
+  have hW₁ : 0 ≤ ∑ j ∈ s, w₁ j := Finset.sum_nonneg hw₁
+  have hW₂ : 0 ≤ ∑ j ∈ s, w₂ j := Finset.sum_nonneg hw₂
+  have role_bound : ∀ (w : ι → ℝ) (N : ℝ),
+      (∀ j ∈ s, 0 ≤ w j) → (s.card : ℝ) * E ≤ N →
+      E ^ (gamma α - 1) * (Z_alpha (∑ j ∈ s, w j) N α) ^ gamma α ≤
+        ∑ j ∈ s, w j ^ gamma α := by
+    intro w N hw hN
+    have hW : 0 ≤ ∑ j ∈ s, w j := Finset.sum_nonneg hw
+    have hN_pos : 0 < N := hSE.trans_le hN
+    have hZ_eq : (Z_alpha (∑ j ∈ s, w j) N α) ^ gamma α =
+        (∑ j ∈ s, w j) ^ gamma α / N ^ (gamma α - 1) := by
+      unfold Z_alpha
+      rw [Real.div_rpow hW (Real.rpow_nonneg hN_pos.le α), ← Real.rpow_mul hN_pos.le, hαg]
+    have hpow_SE : (s.card : ℝ) ^ (gamma α - 1) * E ^ (gamma α - 1) ≤ N ^ (gamma α - 1) := by
+      rw [← Real.mul_rpow hS.le hE.le]
+      exact Real.rpow_le_rpow hSE.le hN hg_sub_nn
+    have hpow_E : 0 < E ^ (gamma α - 1) := Real.rpow_pos_of_pos hE _
+    have hpow_S : 0 < (s.card : ℝ) ^ (gamma α - 1) := Real.rpow_pos_of_pos hS _
+    have hpm := (power_mean_season_bound s hs w h0 h1 hw).1
+    rw [(power_mean_season_bound s hs w h0 h1 hw).2] at hpm
+    have hpm_nn : 0 ≤ (∑ j ∈ s, w j) / (s.card : ℝ) ^ α :=
+      div_nonneg hW (Real.rpow_nonneg hS.le α)
+    have hpm_pow : ((∑ j ∈ s, w j) / (s.card : ℝ) ^ α) ^ gamma α ≤
+        ((∑ j ∈ s, w j ^ gamma α) ^ (1 / gamma α)) ^ gamma α :=
+      Real.rpow_le_rpow hpm_nn hpm hg_pos.le
+    have hsum_nn : 0 ≤ ∑ j ∈ s, w j ^ gamma α :=
+      Finset.sum_nonneg fun j hj => Real.rpow_nonneg (hw j hj) _
+    rw [← Real.rpow_mul hsum_nn, one_div_mul_cancel hg_pos.ne', Real.rpow_one] at hpm_pow
+    rw [Real.div_rpow hW (Real.rpow_nonneg hS.le α), ← Real.rpow_mul hS.le, hαg] at hpm_pow
+    have hfrac : E ^ (gamma α - 1) * ((∑ j ∈ s, w j) ^ gamma α / N ^ (gamma α - 1)) ≤
+        (∑ j ∈ s, w j) ^ gamma α / (s.card : ℝ) ^ (gamma α - 1) := by
+      have hdiv : (∑ j ∈ s, w j) ^ gamma α / N ^ (gamma α - 1) ≤
+          (∑ j ∈ s, w j) ^ gamma α / ((s.card : ℝ) ^ (gamma α - 1) * E ^ (gamma α - 1)) :=
+        div_le_div_of_nonneg_left (Real.rpow_nonneg hW _) (mul_pos hpow_S hpow_E) hpow_SE
+      have hmul := mul_le_mul_of_nonneg_left hdiv hpow_E.le
+      calc E ^ (gamma α - 1) * ((∑ j ∈ s, w j) ^ gamma α / N ^ (gamma α - 1))
+          ≤ E ^ (gamma α - 1) * ((∑ j ∈ s, w j) ^ gamma α / ((s.card : ℝ) ^ (gamma α - 1) * E ^ (gamma α - 1))) := hmul
+        _ = (∑ j ∈ s, w j) ^ gamma α / (s.card : ℝ) ^ (gamma α - 1) := by
+            field_simp [hpow_E.ne', hpow_S.ne']
+    rw [hZ_eq]
+    exact hfrac.trans hpm_pow
+  have htw : (Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α) ^ gamma α =
+      Z_alpha (∑ j ∈ s, w₁ j) N₁ α ^ gamma α +
+        Z_alpha (∑ j ∈ s, w₂ j) N₂ α ^ gamma α := by
+    rw [Z_twoway_both_nonneg hW₁ hW₂ hN₁_pos hN₂_pos h1]
+    have hsum_nn : 0 ≤ Z_alpha (∑ j ∈ s, w₁ j) N₁ α ^ gamma α +
+        Z_alpha (∑ j ∈ s, w₂ j) N₂ α ^ gamma α :=
+      add_nonneg (Real.rpow_nonneg (div_nonneg hW₁ (Real.rpow_nonneg hN₁_pos.le α)) _)
+        (Real.rpow_nonneg (div_nonneg hW₂ (Real.rpow_nonneg hN₂_pos.le α)) _)
+    rw [← Real.rpow_mul hsum_nn, one_div_mul_cancel hg_pos.ne', Real.rpow_one]
+  have hr1 := role_bound w₁ N₁ hw₁ hN₁
+  have hr2 := role_bound w₂ N₂ hw₂ hN₂
+  have hsuper : ∑ j ∈ s, (w₁ j ^ gamma α + w₂ j ^ gamma α) ≤
+      ∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α :=
+    Finset.sum_le_sum fun j hj => concurrent_season_superadditive (hw₁ j hj) (hw₂ j hj) hg_ge1
+  have hmain : E ^ (gamma α - 1) *
+      (Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α) ^ gamma α ≤
+      ∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α := by
+    rw [htw, mul_add]
+    calc E ^ (gamma α - 1) * Z_alpha (∑ j ∈ s, w₁ j) N₁ α ^ gamma α +
+          E ^ (gamma α - 1) * Z_alpha (∑ j ∈ s, w₂ j) N₂ α ^ gamma α
+        ≤ ∑ j ∈ s, w₁ j ^ gamma α + ∑ j ∈ s, w₂ j ^ gamma α := add_le_add hr1 hr2
+      _ = ∑ j ∈ s, (w₁ j ^ gamma α + w₂ j ^ gamma α) := by rw [← Finset.sum_add_distrib]
+      _ ≤ ∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α := hsuper
+  refine ⟨hmain, ?_⟩
+  have hZtw_nn : 0 ≤ Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α := by
+    rw [Z_twoway_both_nonneg hW₁ hW₂ hN₁_pos hN₂_pos h1]
+    exact Real.rpow_nonneg (add_nonneg
+      (Real.rpow_nonneg (div_nonneg hW₁ (Real.rpow_nonneg hN₁_pos.le α)) _)
+      (Real.rpow_nonneg (div_nonneg hW₂ (Real.rpow_nonneg hN₂_pos.le α)) _)) _
+  have hprod_nn : 0 ≤ E ^ α * Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α :=
+    mul_nonneg (Real.rpow_nonneg hE.le α) hZtw_nn
+  have hpow : (E ^ α * Z_twoway (∑ j ∈ s, w₁ j) N₁ (∑ j ∈ s, w₂ j) N₂ α) ^ gamma α ≤
+      ∑ j ∈ s, (w₁ j + w₂ j) ^ gamma α := by
+    rw [Real.mul_rpow (Real.rpow_nonneg hE.le α) hZtw_nn, ← Real.rpow_mul hE.le, hαg]
+    exact hmain
+  have hinv := Real.rpow_le_rpow (Real.rpow_nonneg hprod_nn _) hpow (one_div_pos.mpr hg_pos).le
+  rwa [← Real.rpow_mul hprod_nn, mul_one_div_cancel hg_pos.ne', Real.rpow_one] at hinv
+
+/-- Remark 2 (`rem:envelope`): the running maximum `Z_α^* = max_{s < k : n_s ≥ n_min} W_s / n_s^α`
+is monotone in the career-checkpoint horizon `k₁ ≤ k₂`. -/
+theorem rem_envelope_mono_checkpoints (W N : ℕ → ℝ) (α n_min : ℝ) {k₁ k₂ : ℕ}
+    (hk : k₁ ≤ k₂)
+    (hs₁ : ((Finset.range k₁).filter (fun s => n_min ≤ N s)).Nonempty) :
+    ((Finset.range k₁).filter (fun s => n_min ≤ N s)).sup' hs₁ (fun j => Z_alpha (W j) (N j) α) ≤
+      ((Finset.range k₂).filter (fun s => n_min ≤ N s)).sup'
+        (hs₁.mono (Finset.filter_subset_filter _ (Finset.range_mono hk)))
+        (fun j => Z_alpha (W j) (N j) α) :=
+  Finset.sup'_mono (fun j => Z_alpha (W j) (N j) α)
+    (Finset.filter_subset_filter _ (Finset.range_mono hk)) hs₁
+
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): sign equivalence for the right/within derivative of
+`Z_alpha_floored` on `[1, ∞)` (`0 < d_+ Z_α/dN ↔ r_marg > α (W/N)`). -/
+theorem prop_alpha_floored_derivWithin_pos_iff {W : ℝ → ℝ} {r_marg N α : ℝ}
+    (hW : HasDerivAt W r_marg N) (hN : 1 ≤ N) :
+    0 < derivWithin (fun n => Z_alpha_floored (W n) n α) (Ici 1) N ↔
+      α * (W N / N) < r_marg := by
+  have hd : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
+      (N ^ (-α) * (r_marg - α * (W N / N))) (Ici 1) N :=
+    prop_alpha_floored_hasDerivWithinAt hW hN
+  rw [hd.derivWithin (uniqueDiffOn_Ici 1 N hN)]
+  rw [mul_pos_iff_of_pos_left (Real.rpow_pos_of_pos (by linarith : 0 < N) _), sub_pos]
+
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): why Proposition 1 uses the right derivative at
+`N = 1`—whenever `α * W(1) ≠ 0`, `Z_alpha_floored` is not two-sided differentiable at `N = 1`. -/
+theorem Z_alpha_floored_not_differentiableAt_one {W : ℝ → ℝ} {r_marg α : ℝ}
+    (hW : HasDerivAt W r_marg 1) (hαW : α * W 1 ≠ 0) :
+    ¬ DifferentiableAt ℝ (fun n => Z_alpha_floored (W n) n α) 1 := by
+  intro hd
+  have hright : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
+      (r_marg - α * W 1) (Ici 1) 1 := by
+    simpa using prop_alpha_floored_hasDerivWithinAt (α := α) hW le_rfl
+  have hleft : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α) r_marg (Iic 1) 1 :=
+    (hW.hasDerivWithinAt (s := Iic 1)).congr
+      (fun _ hn => z_alpha_floored_of_le_one hn) (z_alpha_floored_of_le_one le_rfl)
+  have hdr := hright.derivWithin (uniqueDiffOn_Ici 1 1 (left_mem_Ici (a := (1 : ℝ))))
+  have hdr' := (hd.hasDerivAt.hasDerivWithinAt (s := Ici 1)).derivWithin
+    (uniqueDiffOn_Ici 1 1 (left_mem_Ici (a := (1 : ℝ))))
+  have hdl := hleft.derivWithin (uniqueDiffOn_Iic 1 1 (right_mem_Iic (a := (1 : ℝ))))
+  have hdl' := (hd.hasDerivAt.hasDerivWithinAt (s := Iic 1)).derivWithin
+    (uniqueDiffOn_Iic 1 1 (right_mem_Iic (a := (1 : ℝ))))
+  apply hαW
+  linarith
+
+/-- Sec. 1 (`WAA`) & Proposition 6 (`prop:null`): for `α = 0` (`Z_{0,r₀} = W - r₀ N`), an
+additional block `ΔN > 0` strictly lowers the score iff `ΔW / ΔN < r₀` (so seasons above
+replacement `ΔW > 0` still lower `WAA` whenever below average `r₀`). -/
+theorem prop_null_discrete_zero_lt_iff {W N ΔW ΔN r₀ : ℝ} (hΔN : 0 < ΔN) :
+    Z_null (W + ΔW) (N + ΔN) r₀ 0 < Z_null W N r₀ 0 ↔ ΔW / ΔN < r₀ := by
+  unfold Z_null
+  simp only [Real.rpow_zero, div_one]
+  rw [div_lt_iff₀ hΔN]
+  constructor <;> intro h <;> linarith
+
 end ZwarProofs
 

@@ -252,7 +252,7 @@ def main():
            "$\\JAWS$ ranks are across all eight fielding positions combined. The full two-coordinate valuation "
            "appears in Tables~\\ref{tab:twoway}--\\ref{tab:unified}. The top two $\\WAR/650\\,\\PA$ rates shown are in bold.")
     hdr = ["$Z_{1/5}$ \\textbf{Rk} & \\textbf{Player} & \\textbf{Pos $\\WAR$} & \\textbf{Career $\\PA$} & "
-           "$\\WAR / 650\\text{ }\\PA$ & $\\JAWS$ \\textbf{(Rk)} & $\\WAR$ \\textbf{Rk} & $Z_{1/2}$ \\textbf{Rk} & "
+           "$\\WAR / 650\\,\\PA$ & $\\JAWS$ \\textbf{(Rk)} & $\\WAR$ \\textbf{Rk} & $Z_{1/2}$ \\textbf{Rk} & "
            "$Z_{1/5} = \\dfrac{\\WAR_{\\mathrm{pos}}}{\\PA^{1/5}}$"]
     tex = table("tab:hitters", cap, "@{}clccccccc@{}", hdr, rows, "5pt", [N_TOP_HIT])
     open(os.path.join(TAB, "tab_hitters.tex"), "w").write(tex)
@@ -284,7 +284,7 @@ def main():
            "$\\WAR\\,/$ & $\\JAWS$ & $\\SJAWS$ & $\\WAR$ & $Z_{1/2}$ \\textbf{SP Rk} & "
            "$Z_{1/5} = $",
            "\\textbf{(All)} & \\textbf{Pitcher} & $\\WAR$ & \\textbf{$\\BF$} & \\textbf{($\\BF/\\IP$)} & "
-           "$820\\text{ }\\BF$ & \\textbf{(Rk)} & \\textbf{(Rk)} & \\textbf{Rk} & \\textbf{(All)} & "
+           "$820\\,\\BF$ & \\textbf{(Rk)} & \\textbf{(Rk)} & \\textbf{Rk} & \\textbf{(All)} & "
            "$\\WAR_{\\mathrm{pitch}}/\\BF^{1/5}$"]
     tex = table("tab:pitchers", cap, "@{}clccccccccc@{}", hdr, rows, "5pt", [N_TOP_SP])
     open(os.path.join(TAB, "tab_pitchers.tex"), "w").write(tex)
@@ -331,7 +331,7 @@ def main():
     hdr = ["\\textbf{All-Pitch} & \\textbf{RP} & \\textbf{Pitcher} & \\textbf{Pitch $\\WAR$} & \\textbf{Career} & "
            "\\textbf{Career $\\IP$} & $\\WAR\\,/$ & & $\\RJAWS$ & $Z_{1/2}$ \\textbf{Rk} & $Z_{1/5} = $",
            "$Z_{1/5}$ \\textbf{Rk} & \\textbf{Rk} & \\textbf{(Role / HOF SP Benchmark)} & \\textbf{(Rk)} & "
-           "\\textbf{$\\BF$} & \\textbf{($\\BF/\\IP$)} & $820\\text{ }\\BF$ & $\\JAWS$ & \\textbf{(RP Rk)} & "
+           "\\textbf{$\\BF$} & \\textbf{($\\BF/\\IP$)} & $820\\,\\BF$ & $\\JAWS$ & \\textbf{(RP Rk)} & "
            "\\textbf{(RP)} & $\\WAR_{\\mathrm{pitch}}/\\BF^{1/5}$"]
     # midrule between the top-100 block and the rest
     cut = [i + 1 for i in range(len(sel) - 1) if rpit[0.2][sel[i]] <= 100 < rpit[0.2][sel[i + 1]]]

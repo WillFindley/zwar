@@ -15,7 +15,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import OUT  # noqa: E402
+from common import OUT, ROOT  # noqa: E402
 
 TAB = os.path.join(OUT, "tables")
 os.makedirs(TAB, exist_ok=True)
@@ -267,3 +267,135 @@ if os.path.exists(FIG_SRC):
         print("copied Figure 1 to", FIG_DST)
     else:
         print("Figure 1 unchanged in", FIG_DST)
+
+
+def _check_paper_tables_sync():
+    """Verify all generated .tex tables and all 5 manuscript-only tables match zwar_paper.tex."""
+    paper_lines = open(os.path.join(os.path.dirname(ROOT), "zwar_paper.tex"), encoding="utf-8").read().splitlines()
+    paper_tex = "\n".join(paper_lines) + "\n"
+
+    # 1) Generated .tex tables (Tables 3, 5, 6, 7-11, 13)
+    tex_files = sorted(f for f in os.listdir(TAB) if f.endswith(".tex"))
+    for fname in tex_files:
+        body = open(os.path.join(TAB, fname), encoding="utf-8").read()
+        assert body in paper_tex, f"{fname} out of sync with zwar_paper.tex"
+
+    def table_rows(label):
+        i = next(idx for idx, line in enumerate(paper_lines) if f"\\label{{{label}}}" in line)
+        s = next(idx for idx in range(i, len(paper_lines)) if r"\midrule" in paper_lines[idx]) + 1
+        e = next(idx for idx in range(s, len(paper_lines)) if r"\bottomrule" in paper_lines[idx])
+        rows = []
+        for idx in range(s, e):
+            line = paper_lines[idx].strip()
+            if not line or line == r"\midrule" or r"\multicolumn" in line or not line.endswith(r"\\"):
+                continue
+            rows.append([c.strip() for c in line[:-2].split("&")])
+        return rows
+
+    # 2) Table 2 (tab:gamma) vs season_value_summary.txt
+    sv_txt = open(os.path.join(OUT, "season_value_summary.txt"), encoding="utf-8").read()
+    gam_rows = table_rows("tab:gamma")
+    assert len(gam_rows) == 3
+    for row, key in zip(gam_rows, ("berth", "pennant", "ws")):
+        m_lin = re.search(
+            rf"== {key}\n.*?"
+            rf"context-neutral gamma: slope ([\d.]+) (\[[\d., ]+\]) \(alpha ([\d.]+)\).*?\n"
+            rf"  actual-context gamma:\s+slope ([\d.]+) (\[[\d., ]+\]) \(alpha ([\d.]+)\)",
+            sv_txt, re.S)
+        m_qd = re.search(
+            rf"== {key} \(quadratic logit\)\n.*?"
+            rf"context-neutral gamma: slope ([\d.]+) \(alpha [\d.]+\).*?\n"
+            rf"  actual-context gamma:\s+slope ([\d.]+) ",
+            sv_txt, re.S)
+        gn, nci, an, ga, aci, aa = m_lin.groups()
+        qn, qa = m_qd.groups()
+        exp = [row[0], f"{float(gn):.2f} {nci}", f"{float(an):.2f}",
+               f"{float(ga):.2f} {aci}", f"{float(aa):.2f}", f"{float(qn):.2f} / {float(qa):.2f}"]
+        assert row == exp, f"tab:gamma {key} mismatch: {row} != {exp}"
+
+    # 3) Table 4 (tab:hof) vs hof_auc.csv, hof_summary.txt (unrounded 3dp WAR7/CV), alpha_convergence.csv
+    hof_auc = {r["pool"]: r for r in read("hof_auc.csv")}
+    hof_txt = open(os.path.join(OUT, "hof_summary.txt"), encoding="utf-8").read()
+    ac_by = {r["benchmark"]: r for r in conv}
+    war7_3dp = {}
+    for line in hof_txt.splitlines():
+        m = re.match(r"^(\S.+?)\s{2,}(\d+)\s+(\d+)\s+0\.\d+\s+(0\.\d+)\s+", line)
+        if m:
+            war7_3dp[m.group(1).strip()] = m.group(4)
+    cv_3dp = dict(re.findall(r"^\s+(.+?)\s{2,}held-out AUC: CV-alpha (0\.\d+)", hof_txt, re.M))
+    pool_map = [
+        ("Hitters (8 positions pooled)", "Hitters (8 positions pooled)"),
+        ("Starting pitchers", "Starting pitchers"),
+        ("Relief pitchers", "Relief pitchers"),
+        ("Hitters + SP pooled", "Hitters + SP pooled"),
+        ("SP + RP pooled", "SP + RP pooled"),
+        ("Contested hitters", "Contested hitters"),
+        ("Contested SP", "Contested SP"),
+        ("Contested hitters + SP", "Contested hitters + SP"),
+    ]
+    hof_rows = table_rows("tab:hof")
+    assert len(hof_rows) == 8
+    for row, (tex_name, csv_name) in zip(hof_rows, pool_map):
+        hr = hof_auc[csv_name]
+        ac = ac_by[f"Hall of Fame AUC: {csv_name}"]
+        z02, z05 = float(hr["Z_alpha0.2"]), float(hr["ZWAR"])
+        z02_s, z05_s = f3(z02), f3(z05)
+        jaws_s = f3(hr["JAWS"])
+        if hr["S/R_JAWS"] and csv_name not in ("Hitters (8 positions pooled)", "Contested hitters"):
+            jaws_s += f" ({f3(hr['S/R_JAWS'])})"
+        exp = [
+            tex_name, f"{int(hr['n']):,}", hr["hof"], f3(hr["WAR"]), war7_3dp[csv_name], jaws_s,
+            f3(hr["WAA"]), f3(hr["SPW"]),
+            f"\\textbf{{{z02_s}}}" if z02 >= z05 else z02_s,
+            f"\\textbf{{{z05_s}}}" if z05 > z02 else z05_s,
+            f"{fa(hr['best_alpha'])} ({f3(hr['best_alpha_auc'])})",
+            interval(ac["boot_lo"], ac["boot_hi"]), cv_3dp[csv_name],
+        ]
+        assert row == exp, f"tab:hof {tex_name} mismatch: {row} != {exp}"
+
+    # 4) Table 12 (tab:alpha) vs alpha_ranks.csv
+    ar_rows = {(r["pool"], r["player"]): r for r in read("alpha_ranks.csv")}
+    a_cols = ["0.0", "0.2", "0.25", "0.3", "0.4", "0.5", "0.6", "0.7", "1.0"]
+    name_map = {r"Pedro Mart\'{i}nez": "Pedro Martinez", "Hank Aaron": "Henry Aaron"}
+    alpha_rows = table_rows("tab:alpha")
+    assert len(alpha_rows) == len(ar_rows) == 19
+    for idx_r, row in enumerate(alpha_rows):
+        pool_k = "hitters" if idx_r < 9 else "pitchers"
+        ar = ar_rows[(pool_k, name_map.get(row[0], row[0]))]
+        exp = [row[0]] + [(f"\\textbf{{{ar['ours_' + c]}}}" if c in ("0.2", "0.5") else ar["ours_" + c]) for c in a_cols]
+        assert row == exp, f"tab:alpha {pool_k} {row[0]} mismatch: {row} != {exp}"
+
+    # 5) Table 14 (tab:null) vs null_baseline_summary.txt
+    nb_txt = open(os.path.join(OUT, "null_baseline_summary.txt"), encoding="utf-8").read()
+    nb_diffs = {m.group(1).strip(): m.group(2)
+                for m in re.finditer(r"^\s+(.+?)\s{2,}AUC\(WAA/sqrtN\)=[\d.]+: minus Z_1/2 (\[[-+\d., ]+\])", nb_txt, re.M)}
+    null_rows = table_rows("tab:null")
+    assert len(null_rows) == 8
+    for row, (tex_name, csv_name) in zip(null_rows, pool_map):
+        blk_m = re.search(rf"^\s*{re.escape(csv_name)}\s+overall best.*?\n(.*?)(?=\n\s*\S|\n\n)", nb_txt, re.M | re.S)
+        blk = blk_m.group(1)
+        lam = {float(m.group(1)): (m.group(2), m.group(3), m.group(4))
+               for m in re.finditer(r"l=([\d.]+): a\*=([\d.]+) \(([\d.]+)\), a=\.5 ([\d.]+)", blk)}
+        exp = [tex_name, lam[0.0][2], lam[0.5][2], lam[1.0][2], lam[2.0][2],
+               f"{lam[0.0][0]} ({lam[0.0][1]})", f"{lam[0.5][0]} ({lam[0.5][1]})", f"{lam[1.0][0]} ({lam[1.0][1]})",
+               f"${nb_diffs[csv_name]}$" if csv_name in nb_diffs else "---"]
+        assert row == exp, f"tab:null {tex_name} mismatch: {row} != {exp}"
+
+    # 6) Table 15 (tab:seasons) vs season_unit_summary.txt
+    su_txt = open(os.path.join(OUT, "season_unit_summary.txt"), encoding="utf-8").read()
+    seas_rows = table_rows("tab:seasons")
+    assert len(seas_rows) == 8
+    for row, (tex_name, csv_name) in zip(seas_rows, pool_map):
+        m = re.search(
+            rf"^{re.escape(csv_name)}\s+(0\.\d+)\s+(0\.\d+)\s+(0\.\d+)\s+"
+            rf"([\d.]+ \(0\.\d+\))\s+([\d.]+ \(0\.\d+\))\s+[\d.]+ \(0\.\d+\)\s+(\[[-+\d., ]+\])",
+            su_txt, re.M)
+        ev02, se02, s100, bev, bse, ci = m.groups()
+        exp = [tex_name, ev02, se02, s100, bev, bse, f"${ci}$"]
+        assert row == exp, f"tab:seasons {tex_name} mismatch: {row} != {exp}"
+
+    print(f"Verified {len(tex_files)}/{len(tex_files)} generated .tex tables and all 5 manuscript-only "
+          f"tables (tab:gamma, tab:hof, tab:alpha, tab:null, tab:seasons) against zwar_paper.tex")
+
+
+_check_paper_tables_sync()

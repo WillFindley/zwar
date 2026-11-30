@@ -19,12 +19,13 @@ ranks exact (0 diff), WAR ranks within the tie block.
 Outputs: outputs/rank_check.csv, outputs/rank_alpha02.csv, outputs/rank_tables_a02.csv
 """
 import os
+import re
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import OUT, load_jaws, load_war_daily, z2d, z2d_alpha, z2d_lgamma, write_csv  # noqa: E402
+from common import HITTER_POS, OUT, ROOT, load_jaws, load_war_daily, z2d, z2d_alpha, z2d_lgamma, write_csv  # noqa: E402
 import universe  # noqa: E402
 
 # Value point of the family (gamma = 1.25, Proposition 4 / Section 4)
@@ -417,9 +418,136 @@ def main():
     print(f"alpha = 1/5 tables: {len(t_rows)} printed values checked, {t_bad} outside tolerance, "
           f"{t_exact} exact")
     _check_table_values_sync()
+    _check_leaderboard_tex(u, r_pos_a, r_pit_a, r_uni_a, r_zpos, r_zpit, r_zuni,
+                           order_pos_a, order_pit_a, order_uni_a, sub, sp_pool, rp_pool, two_pool,
+                           zpos_a, zpit_a, zuni_a, r_wpos=ranking({p: pos_w[p] for p in zpos})[0],
+                           r_wpit=r_wpit, r_wuni=universe.min_ranks({p: pos_w[p] + pit_w[p] for p in pids}),
+                           r_wpos_min=universe.min_ranks(wpos_pool), r_wpit_min=universe.min_ranks(wpit_pool))
     write_csv("rank_tables_a02.csv", ["table", "pid", "field", "printed", "ours", "status"], t_rows)
     if bad or a_bad or t_bad:
         sys.exit(1)
+
+
+def _check_leaderboard_tex(u, r_pos_a, r_pit_a, r_uni_a, r_zpos, r_zpit, r_zuni,
+                           order_pos_a, order_pit_a, order_uni_a, sub, sp_pool, rp_pool, two_pool,
+                           zpos_a, zpit_a, zuni_a, r_wpos, r_wpit, r_wuni, r_wpos_min, r_wpit_min):
+    """Verify outputs/tables/tab_*.tex match zwar_paper.tex verbatim and check all printed columns."""
+    paper_path = os.path.join(os.path.dirname(ROOT), "zwar_paper.tex")
+    paper_tex = open(paper_path, encoding="utf-8").read()
+    tab_dir = os.path.join(OUT, "tables")
+
+    def clean(s):
+        s = s.strip().replace(r"\textbf{", "").replace(r"\emph{", "").replace("$^{*}$", "")
+        return s.replace("}", "").replace("$", "").replace(r"\#", "#").replace(r"\%", "%").replace(",", "").strip()
+
+    def ip_str(outs):
+        o = int(round(outs))
+        return f"{o // 3}.{o % 3}"
+
+    def fmt1(x):
+        s = f"{x:.1f}"
+        return "0.0" if s == "-0.0" else s
+
+    def fmt2(x):
+        s = f"{x:.2f}"
+        return "0.00" if s == "-0.00" else s
+
+    def parse_rows(fname):
+        txt = open(os.path.join(tab_dir, fname), encoding="utf-8").read()
+        assert txt in paper_tex, f"{fname} out of sync with zwar_paper.tex"
+        body = txt.split(r"\midrule", 1)[1].rsplit(r"\bottomrule", 1)[0]
+        rows = []
+        for line in body.splitlines():
+            line = line.strip()
+            if not line or line == r"\midrule" or not line.endswith(r"\\"):
+                continue
+            rows.append([c.strip() for c in line[:-2].split("&")])
+        return rows
+
+    hit_j = [d for pos in HITTER_POS for d in load_jaws(pos)]
+    sp_j, rp_j = load_jaws("SP"), load_jaws("RP")
+    jaws_by = {d["pid"]: d for d in hit_j + sp_j + rp_j}
+    jrank = lambda ps, k: universe.min_ranks({d["pid"]: (d[k] if d[k] is not None else -1e9) for d in ps})  # noqa: E731
+    r_jh, r_jsp, r_sjsp, r_rj = (jrank(hit_j, "JAWS"), jrank(sp_j, "JAWS"),
+                                 jrank(sp_j, "S_JAWS"), jrank(rp_j, "R_JAWS"))
+    pw, pn, tw, tn, outs = u["pos_w"], u["pos_n"], u["pit_w"], u["pit_n"], u["ipouts"]
+    sub_ord_two = sorted(two_pool, key=lambda p: sub["twoway"][0][p])
+
+    # Table 7: tab_hitters.tex
+    rows = parse_rows("tab_hitters.tex")
+    assert len(rows) == 21
+    for c in rows:
+        p = order_pos_a[int(clean(c[0])) - 1]
+        assert clean(c[2]) == fmt1(pw[p]) and int(clean(c[3])) == int(round(pn[p]))
+        assert clean(c[4]) == f"{650 * pw[p] / pn[p]:.2f}"
+        assert clean(c[5]) == f"{jaws_by[p]['JAWS']:.1f} (#{r_jh[p]})"
+        assert int(clean(c[6])) == r_wpos_min[p] and int(clean(c[7])) == r_zpos[p]
+        assert clean(c[8]) == fmt2(zpos_a[p])
+
+    # Table 8: tab_pitchers.tex
+    rows = parse_rows("tab_pitchers.tex")
+    assert len(rows) == 19
+    for c in rows:
+        all_rk = int(re.search(r"\(#(\d+)\)", clean(c[0])).group(1))
+        p = order_pit_a[all_rk - 1]
+        assert int(clean(c[0]).split()[0]) == sub["sp"][0][p]
+        assert clean(c[2]) == fmt1(tw[p]) and int(clean(c[3])) == int(round(tn[p]))
+        assert clean(c[4]) == f"{ip_str(outs[p])} ({tn[p] / (outs[p] / 3):.2f})"
+        assert clean(c[5]) == f"{820 * tw[p] / tn[p]:.2f}"
+        assert clean(c[6]) == f"{jaws_by[p]['JAWS']:.1f} (#{r_jsp[p]})"
+        assert clean(c[7]) == f"{jaws_by[p]['S_JAWS']:.1f} (#{r_sjsp[p]})"
+
+    # Table 9: tab_relievers.tex
+    rows = parse_rows("tab_relievers.tex")
+    assert len(rows) == 29
+    for c in rows:
+        p = order_pit_a[int(clean(c[0])) - 1]
+        assert clean(c[3]) == f"{fmt1(tw[p])} (#{r_wpit_min[p]})"
+        assert int(clean(c[4])) == int(round(tn[p]))
+        assert clean(c[5]) == f"{ip_str(outs[p])} ({tn[p] / (outs[p] / 3):.2f})"
+        assert clean(c[6]) == f"{820 * tw[p] / tn[p]:.2f}"
+        assert clean(c[7]) == f"{jaws_by[p]['JAWS']:.1f}"
+        if c[8] != "---":
+            assert clean(c[8]) == f"{jaws_by[p]['R_JAWS']:.1f} (#{r_rj[p]})"
+
+    # Table 10: tab_twoway.tex
+    rows = parse_rows("tab_twoway.tex")
+    assert len(rows) == 18
+    for c in rows:
+        rk18 = int(clean(c[0]).split()[0])
+        p = sub_ord_two[rk18 - 1]
+        assert f"(#{r_uni_a[p]})" in clean(c[0])
+        assert clean(c[2]) == f"{fmt1(pw[p])} ({int(round(pn[p]))})"
+        assert clean(c[3]) == f"{fmt1(tw[p])} ({int(round(tn[p]))} / {ip_str(outs[p])})"
+        assert clean(c[4]) == fmt1(pw[p] + tw[p])
+        zp, zt, zu = zpos_a[p], zpit_a[p], zuni_a[p]
+        pool_v = (pw[p] + tw[p]) / max(pn[p] + tn[p], 1) ** ALPHA_VALUE
+        mx = max(zp, zt)
+        assert clean(c[5]) == fmt2(zp) and clean(c[6]) == fmt2(zt)
+        assert clean(c[7]) == f"{fmt2(pool_v)} ({100 * (pool_v / mx - 1):+.1f}%)"
+        assert int(clean(c[8])) == sub["twoway"][1][p]
+        assert clean(c[9]) == f"{fmt2(zu)} ({100 * (zu / mx - 1):+.1f}%)"
+
+    # Table 11: tab_unified.tex
+    rows = parse_rows("tab_unified.tex")
+    assert len(rows) == 40
+    rrp_a = sub["rp"][0]
+    for c in rows:
+        p = order_uni_a[int(clean(c[0])) - 1]
+        if p in rrp_a:
+            exp_tag = f"#{r_pit_a[p]} Pitch / #{rrp_a[p]} RP"
+        elif tw[p] > pw[p]:
+            exp_tag = f"#{r_pit_a[p]} Pitch"
+        else:
+            exp_tag = f"#{r_pos_a[p]} Pos"
+        assert exp_tag in clean(c[2]), f"Col-3 tag mismatch for {p}: got {c[2]}, expected {exp_tag}"
+        assert clean(c[3]) == f"{fmt1(pw[p])} / {fmt1(tw[p])} ({fmt1(pw[p] + tw[p])})"
+        assert clean(c[4]) == f"{int(round(pn[p]))} / {int(round(tn[p]))}"
+        assert clean(c[5]) == fmt2(zpos_a.get(p, 0.0)) and clean(c[6]) == fmt2(zpit_a.get(p, 0.0))
+        assert int(clean(c[7])) == r_wuni[p] and int(clean(c[8])) == r_zuni[p]
+        assert clean(c[9]) == fmt2(zuni_a[p])
+
+    print("5/5 leaderboard .tex files match zwar_paper.tex; 127/127 table rows (all columns & tags) verified")
 
 
 

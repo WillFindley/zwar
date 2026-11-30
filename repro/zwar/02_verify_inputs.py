@@ -23,6 +23,7 @@ from common import (PITCHER_POS, HITTER_POS, load_war_daily, career, load_jaws, 
                     load_player_page, load_player_career, load_war_leaderboard,
                     ip_to_outs, write_csv, RAW)
 import paper_values as PV  # noqa: E402
+from universe import TAB6_BF  # noqa: E402
 
 ALIASES = {
     "Pete Alexander": ["Grover Alexander"],
@@ -192,6 +193,39 @@ def main():
         if neg_exp is not None:
             neg_cnt = sum(1 for y, s in pg.items() if y0 <= y <= y1 and s["WAR"] < 0)
             check(f"{name} {label}", "neg_yrs", neg_exp, neg_cnt, "player page (seasons)", False)
+
+    # Appendix F year-by-year cumulative Z_1/2 curves for Gooden and Lincecum
+    def _pit_curve(pid):
+        pg = load_player_page(pid)["pitch"]
+        w, n, pts = 0.0, 0.0, []
+        for y in sorted(pg):
+            if pg[y]["BF"] <= 0:
+                continue
+            w += pg[y]["WAR"]
+            n += pg[y]["BF"]
+            pts.append((y, w, int(n), w / (n ** 0.5)))
+        return pts
+
+    g_pts = _pit_curve("goodedw01")
+    g_peak = max((pt for pt in g_pts if pt[0] <= 1998), key=lambda pt: pt[3])
+    assert g_peak[0] == 1998 and abs(round(g_peak[3], 3) - 0.467) < 1e-12, f"Gooden peak: {g_peak}"
+    g_dips = [g_pts[i][0] for i in range(1, len(g_pts)) if 1986 <= g_pts[i][0] <= 1998 and g_pts[i][3] < g_pts[i - 1][3]]
+    assert g_dips == [1989, 1990, 1994], f"Gooden 1986-98 dips: {g_dips}"
+    assert all(g_pts[i][3] < g_pts[i - 1][3] for i in range(1, len(g_pts)) if g_pts[i][0] >= 1999)
+
+    l_pts = _pit_curve("linceti01")
+    l_peak = max(l_pts, key=lambda pt: pt[3])
+    assert l_peak[0] == 2011 and abs(round(l_peak[3], 3) - 0.376) < 1e-12, f"Lincecum peak: {l_peak}"
+    assert all(l_pts[i][3] > l_pts[i - 1][3] for i in range(1, len(l_pts)) if l_pts[i][0] <= 2011)
+    assert all(l_pts[i][3] < l_pts[i - 1][3] for i in range(1, len(l_pts)) if l_pts[i][0] >= 2012)
+
+    # universe.TAB6_BF sanity checks (verify cached Pujols BF and >= IPouts lower bound on uncached entries)
+    assert TAB6_BF["pujolal01"] == load_player_career("pujolal01")["pitch"]["BF"]
+    pit_daily = load_war_daily("pitch")
+    for pid, bf in TAB6_BF.items():
+        if pid in pit_daily:
+            outs = sum(s["IPouts"] for s in pit_daily[pid]["seasons"].values())
+            assert bf >= outs >= 0, f"TAB6_BF[{pid}]={bf} < IPouts={outs}"
 
     # Published combined career WAR totals noted in Table 10 and Table 11 captions
     lb = leaderboard()

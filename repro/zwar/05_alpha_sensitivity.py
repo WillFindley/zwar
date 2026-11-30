@@ -89,6 +89,23 @@ def main():
             if abs(round(rho, 3) - exp_rho) > 0.001 + 1e-12:
                 fails.append(f"{kind} Spearman 0.5 vs {a}: got {rho:.3f}, expected {exp_rho:.3f}")
             print(f"{kind}: Spearman(top-100 at 0.5) alpha 0.5 vs {a}: {rho:.3f} (expected {exp_rho:.3f})")
+    # Full 0.05-grid stability claims (Section 6.6)
+    grid = [round(0.05 * i, 2) for i in range(21)]
+    for a in grid:
+        _, sh = ranks(pools["hitters"], a)
+        top3 = [pools["hitters"][i]["name"] for i in np.argsort(-sh, kind="mergesort")[:3]]
+        if 0.05 <= a <= 0.70:
+            assert top3 == ["Babe Ruth", "Barry Bonds", "Willie Mays"], f"Hitters top 3 at a={a}: {top3}"
+        _, sp = ranks(pools["pitchers"], a)
+        top1 = pools["pitchers"][int(np.argmax(sp))]["name"]
+        if a <= 0.25:
+            assert top1 == "Cy Young", f"Pitchers #1 at a={a}: {top1}"
+        elif 0.30 <= a <= 0.65:
+            assert top1 == "Walter Johnson", f"Pitchers #1 at a={a}: {top1}"
+        else:
+            assert top1 == "Mariano Rivera", f"Pitchers #1 at a={a}: {top1}"
+    print("0.05-grid stability checks passed (hitters top 3 on [0.05, 0.70]; "
+          "Young <= 0.25, Johnson [0.30, 0.65], Rivera >= 0.70)")
     write_csv("alpha_ranks.csv", ["pool", "player"] + [f"ours_{a}" for a in ALPHAS]
               + [f"paper_{a}" for a in ALPHAS] + ["max_abs_diff"], out)
     if fails:

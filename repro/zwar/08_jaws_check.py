@@ -37,7 +37,7 @@ RP = [("riverma01", 42.5, 48.9, 1), ("eckerde01", 49.9, 39.6, 2), ("wilheho01", 
       ("gossari01", 36.4, 29.5, 4), ("wagnebi02", 23.7, 24.9, 6), ("chapmar01", 21.9, 23.3, 11),
       ("nathajo01", 24.2, 24.3, 8), ("papeljo01", 21.4, 21.7, 12), ("hillejo01", 28.4, 18.1, 25),
       ("hoffmtr01", 23.7, 27.2, 5), ("henketo01", 20.2, 19.4, 19), ("smithle02", 24.8, 21.0, 15),
-      ("janseke01", 20.8, 24.9, 7), ("kimbrcr01", 21.0, 19.7, 18), ("suttebr01", 24.1, 18.1, 26),
+      ("janseke01", 20.8, 24.9, 6), ("kimbrcr01", 21.0, 19.7, 18), ("suttebr01", 24.1, 18.1, 25),
       ("gordoto01", 29.1, 23.6, 10), ("kindeel01", 26.7, 21.5, 13), ("shantbo01", 29.7, 18.4, 24)]
 # Extra SP benchmark rows printed in Table 9 (tab:relievers): pid, JAWS
 SP_IN_RP = [("fellebo01", 57.5), ("suttodo01", 50.3), ("maricju01", 57.3), ("bunniji01", 54.2),
@@ -45,8 +45,7 @@ SP_IN_RP = [("fellebo01", 57.5), ("suttodo01", 50.3), ("maricju01", 57.3), ("bun
 
 
 def rank_by(players, key):
-    """Rank range for each player: (best, worst) positions within its tie block,
-    since published values are rounded to 0.1."""
+    """Rank range (best, worst) within a 0.1-rounded tie block (Tables 7-9 print best-in-tie)."""
     vals = [p[key] if p[key] is not None else -1e9 for p in players]
     out = {}
     for p in players:
@@ -67,8 +66,8 @@ def main():
 
     def check(pid, field, paper, ours, tol=0):
         nonlocal bad
-        if isinstance(ours, tuple):  # rank range from a tie block
-            ok = ours[0] <= paper <= ours[1]
+        if isinstance(ours, tuple):  # Tables 7-9 report best-in-tie rank ours[0]
+            ok = paper == ours[0]
             ours = ours[0] if ours[0] == ours[1] else f"{ours[0]}-{ours[1]}"
         else:
             ok = ours is not None and abs(paper - ours) <= tol + 1e-9
