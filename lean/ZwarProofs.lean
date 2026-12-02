@@ -173,14 +173,14 @@ theorem abs_z_half_geom_mean {W N : ℝ} (hN : 0 < N) :
 
 /-! ## Section 2: Proposition 1 (`prop:alpha`, Marginal-Rate Threshold) -/
 
-theorem prop_alpha_hasDerivAt {W : ℝ → ℝ} {r_marg N α : ℝ}
-    (hW : HasDerivAt W r_marg N) (hN : 0 < N) :
-    HasDerivAt (fun n => Z_alpha (W n) n α)
-      (N ^ (-α) * (r_marg - α * (W N / N))) N := by
+private lemma prop_alpha_hasDerivWithinAt_aux {W : ℝ → ℝ} {r_marg N α : ℝ} {s : Set ℝ}
+    (hW : HasDerivWithinAt W r_marg s N) (hN : 0 < N) :
+    HasDerivWithinAt (fun n => Z_alpha (W n) n α)
+      (N ^ (-α) * (r_marg - α * (W N / N))) s N := by
   unfold Z_alpha
   have hpow : HasDerivAt (fun n : ℝ => n ^ α) (α * N ^ (α - 1)) N := by
     simpa using Real.hasDerivAt_rpow_const (Or.inl hN.ne')
-  have hdiv := hW.div hpow (Real.rpow_pos_of_pos hN α).ne'
+  have hdiv := hW.div hpow.hasDerivWithinAt (Real.rpow_pos_of_pos hN α).ne'
   convert hdiv using 1
   have hNne : N ≠ 0 := hN.ne'
   have hp1 : N ^ α ≠ 0 := (Real.rpow_pos_of_pos hN α).ne'
@@ -189,6 +189,13 @@ theorem prop_alpha_hasDerivAt {W : ℝ → ℝ} {r_marg N α : ℝ}
   have hpow_neg : N ^ (-α) = (N ^ α)⁻¹ := Real.rpow_neg hN.le α
   rw [hpow_sub, hpow_neg]
   field_simp [hNne, hp1]
+
+theorem prop_alpha_hasDerivAt {W : ℝ → ℝ} {r_marg N α : ℝ}
+    (hW : HasDerivAt W r_marg N) (hN : 0 < N) :
+    HasDerivAt (fun n => Z_alpha (W n) n α)
+      (N ^ (-α) * (r_marg - α * (W N / N))) N := by
+  rw [← hasDerivWithinAt_univ]
+  exact prop_alpha_hasDerivWithinAt_aux hW.hasDerivWithinAt hN
 
 theorem prop_alpha_continuous_iff {W N r_marg α : ℝ} (hN : 0 < N) :
     N ^ (-α) * (r_marg - α * (W / N)) > 0 ↔ r_marg > α * (W / N) := by
@@ -2958,6 +2965,11 @@ theorem prop_null_neg_numerator_strictMono_alpha {W N r₀ α₁ α₂ : ℝ}
 /-- The floored α-family `Z_α = W / max(N, 1)^α` as defined in Eq. (4) (`eq:family`). -/
 def Z_alpha_floored (W N α : ℝ) : ℝ := Z_alpha W (max N 1) α
 
+/-- The floored pooled-exposure score `Z_{α,pool} = (W_pos + W_pitch) / max(PA + BF, 1)^α`
+matching Appendix B Eq. (12) at `α = 1/2`. -/
+def Z_pool_floored (W_pos PA W_pitch BF α : ℝ) : ℝ :=
+  (W_pos + W_pitch) / (max (PA + BF) 1) ^ α
+
 /-- Empirical Bayes shrunken rate `r̂_EB = (W + N₀ r₀) / (N + N₀)` (Sec. 1, Eq. 3). -/
 def r_EB (W N N₀ r₀ : ℝ) : ℝ := (W + N₀ * r₀) / (N + N₀)
 
@@ -2970,6 +2982,48 @@ theorem z_alpha_floored_of_one_le {W N α : ℝ} (hN : 1 ≤ N) :
     Z_alpha_floored W N α = Z_alpha W N α := by
   unfold Z_alpha_floored
   rw [max_eq_left hN]
+
+/-- Appendix B (`app:twoway`, Eq. 12): `Z_pool_floored` is `Z_alpha_floored` at total value and exposure. -/
+theorem Z_pool_floored_eq_z_alpha_floored (W_pos PA W_pitch BF α : ℝ) :
+    Z_pool_floored W_pos PA W_pitch BF α = Z_alpha_floored (W_pos + W_pitch) (PA + BF) α := rfl
+
+/-- Appendix B (`app:twoway`, Eq. 12): exact square-root form `(W_pos + W_pitch) / √(max(PA + BF, 1))`. -/
+theorem Z_pool_floored_half (W_pos PA W_pitch BF : ℝ) :
+    Z_pool_floored W_pos PA W_pitch BF (1 / 2) =
+      (W_pos + W_pitch) / Real.sqrt (max (PA + BF) 1) := by
+  unfold Z_pool_floored
+  rw [Real.sqrt_eq_rpow]
+
+/-- Appendix B (`app:twoway`, Eq. 12): whenever `PA + BF ≥ 1`, `Z_pool_floored` coincides with `Z_pool`. -/
+theorem Z_pool_floored_of_one_le {W_pos PA W_pitch BF α : ℝ} (hsum : 1 ≤ PA + BF) :
+    Z_pool_floored W_pos PA W_pitch BF α = Z_pool W_pos PA W_pitch BF α := by
+  unfold Z_pool_floored Z_pool
+  rw [max_eq_left hsum]
+
+/-- Appendix B (`app:twoway`, Eq. 12): whenever `PA + BF ≤ 1` (e.g. zero total exposure),
+the floor sets `Z_pool_floored = W_pos + W_pitch`. -/
+theorem Z_pool_floored_of_le_one {W_pos PA W_pitch BF α : ℝ} (hsum : PA + BF ≤ 1) :
+    Z_pool_floored W_pos PA W_pitch BF α = W_pos + W_pitch := by
+  rw [Z_pool_floored_eq_z_alpha_floored, z_alpha_floored_of_le_one hsum]
+
+/-- Appendix B (`app:twoway`, Eq. 12): for integer event counts `PA, BF : ℕ` with `PA + BF > 0`,
+`Z_pool_floored` equals `Z_pool`. -/
+theorem Z_pool_floored_of_nat_pos (W_pos W_pitch α : ℝ) {PA BF : ℕ} (hpos : 0 < PA + BF) :
+    Z_pool_floored W_pos PA W_pitch BF α = Z_pool W_pos PA W_pitch BF α := by
+  apply Z_pool_floored_of_one_le
+  have h1 : (1 : ℕ) ≤ PA + BF := hpos
+  exact_mod_cast h1
+
+/-- Appendix B (`app:twoway`, Eq. 13): Stouffer's weighted combination matches `Z_pool_floored`
+whenever `PA ≥ 1` and `BF ≥ 1`. -/
+theorem stouffer_eq_zpool_floored {W_pos PA W_pitch BF : ℝ} (hPA : 1 ≤ PA) (hBF : 1 ≤ BF) :
+    (Real.sqrt PA * Z_alpha_floored W_pos PA (1 / 2) +
+        Real.sqrt BF * Z_alpha_floored W_pitch BF (1 / 2)) /
+      Real.sqrt (PA + BF) =
+      Z_pool_floored W_pos PA W_pitch BF (1 / 2) := by
+  rw [z_alpha_floored_of_one_le hPA, z_alpha_floored_of_one_le hBF,
+      Z_pool_floored_of_one_le (by linarith)]
+  exact stouffer_eq_zpool (by linarith) (by linarith)
 
 /-- For `W > 0` and `N > 1`, `Z_α` is strictly decreasing in `α`. -/
 theorem z_alpha_strictAnti_alpha_of_pos {W N : ℝ} (hW : 0 < W) (hN : 1 < N) :
@@ -8415,13 +8469,14 @@ theorem z_alpha_floored_weighted_geom_mean {W N α : ℝ} (hW : 0 ≤ W) (hN : 1
   rw [z_alpha_floored_of_one_le hN]
   exact z_alpha_weighted_geom_mean hW (by linarith)
 
-/-- Proposition 1 (`prop:alpha`, Sec. 3.1): continuous derivative on `[1, ∞)` directly for the
-floored definition `Z_alpha_floored` of Eq. (4). -/
+/-- Proposition 1 (`prop:alpha`, Sec. 3.1): derivative on `[1, ∞)` directly for the floored
+definition `Z_alpha_floored` of Eq. (4), assuming only right-differentiability (`HasDerivWithinAt`
+on `Ici 1`) at `N = 1`. -/
 theorem prop_alpha_floored_hasDerivWithinAt {W : ℝ → ℝ} {r_marg N α : ℝ}
-    (hW : HasDerivAt W r_marg N) (hN : 1 ≤ N) :
+    (hW : HasDerivWithinAt W r_marg (Ici 1) N) (hN : 1 ≤ N) :
     HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
       (N ^ (-α) * (r_marg - α * (W N / N))) (Ici 1) N := by
-  exact ((prop_alpha_hasDerivAt (α := α) hW (by linarith : 0 < N)).hasDerivWithinAt (s := Ici 1)).congr
+  exact (prop_alpha_hasDerivWithinAt_aux (α := α) hW (by linarith : 0 < N)).congr
     (fun _ hn => z_alpha_floored_of_one_le hn) (z_alpha_floored_of_one_le hN)
 
 /-- Proposition 1 (`prop:alpha`, Sec. 3.1): discrete-block threshold equivalence directly for
@@ -8873,6 +8928,115 @@ theorem paper_ruth_bonds_z_fifth_and_gibson_bound :
     exact mul_lt_mul' hsum_hi.le hinv_hi (by positivity) (by positivity)
   refine ⟨by linarith only [hprod_lo, show (213 / 10000 : ℝ) < (5 / 100 : ℝ) * ((727 / 1000 : ℝ) * (1000 / 1705 : ℝ)) by norm_num],
     by linarith only [hprod_hi, show (5 / 100 : ℝ) * ((730 / 1000 : ℝ) * (1000 / 1703 : ℝ)) < (215 / 10000 : ℝ) by norm_num]⟩
+
+private lemma twoway_fifth_opp_rat_bounds
+    (w₁ n₁ w₂ n₂ i1_lo i1_hi i2_lo i2_hi z_lo z_hi : ℝ)
+    (hw₁ : 0 < w₁ := by norm_num) (hn₁ : 0 < n₁ := by norm_num)
+    (hw₂ : w₂ < 0 := by norm_num) (hn₂ : 0 < n₂ := by norm_num)
+    (hi1_nn : 0 ≤ i1_lo := by norm_num)
+    (hi1_lo : i1_lo ^ 4 < w₁ ^ 5 / n₁ := by norm_num)
+    (hi1_hi : w₁ ^ 5 / n₁ < i1_hi ^ 4 := by norm_num)
+    (hi1_hi_nn : 0 ≤ i1_hi := by norm_num)
+    (hi2_lo_nonpos : i2_lo ≤ 0 := by norm_num)
+    (hi2_hi_nonpos : i2_hi ≤ 0 := by norm_num)
+    (hi2_lo : (-w₂) ^ 5 / n₂ < (-i2_lo) ^ 4 := by norm_num)
+    (hi2_hi : (-i2_hi) ^ 4 < (-w₂) ^ 5 / n₂ := by norm_num)
+    (hi_pos : 0 < i1_lo + i2_lo := by norm_num)
+    (hz_lo_nn : 0 ≤ z_lo := by norm_num)
+    (hz_lo : z_lo ^ 5 < (i1_lo + i2_lo) ^ 4 := by norm_num)
+    (hz_hi : (i1_hi + i2_hi) ^ 4 < z_hi ^ 5 := by norm_num)
+    (hz_hi_nn : 0 ≤ z_hi := by norm_num) :
+    z_lo < Z_twoway w₁ n₁ w₂ n₂ (1 / 5) ∧ Z_twoway w₁ n₁ w₂ n₂ (1 / 5) < z_hi := by
+  have hg5 : gamma (1 / 5 : ℝ) = 5 / 4 := by unfold gamma; norm_num
+  have h1g5 : (1 : ℝ) / gamma (1 / 5 : ℝ) = 4 / 5 := by rw [hg5]; norm_num
+  have hpos_pow : ∀ x n : ℝ, 0 < x → 0 < n →
+      x ^ (gamma (1 / 5)) / n ^ (gamma (1 / 5) - 1) =
+        (x ^ 5 / n) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) := by
+    intro x n hx hn
+    rw [hg5, Real.div_rpow (pow_nonneg hx.le 5) hn.le, ← Real.rpow_natCast x 5,
+        ← Real.rpow_mul hx.le]
+    have hexp1 : ((5 : ℕ) : ℝ) * (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) = 5 / 4 := by norm_num
+    have hexp2 : (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) = 5 / 4 - 1 := by norm_num
+    rw [hexp1, hexp2]
+  have hI1_eq : signedPow w₁ (gamma (1 / 5)) / n₁ ^ (gamma (1 / 5) - 1) =
+      (w₁ ^ 5 / n₁) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ)) := by
+    rw [signedPow_nonneg hw₁.le (by rw [hg5]; norm_num)]
+    exact hpos_pow w₁ n₁ hw₁ hn₁
+  have hI2_eq : signedPow w₂ (gamma (1 / 5)) / n₂ ^ (gamma (1 / 5) - 1) =
+      -(((-w₂) ^ 5 / n₂) ^ (((1 : ℕ) : ℝ) / ((4 : ℕ) : ℝ))) := by
+    rw [signedPow_neg hw₂, neg_div]
+    congr 1
+    exact hpos_pow (-w₂) n₂ (neg_pos.mpr hw₂) hn₂
+  have hI1_lo : i1_lo < signedPow w₁ (gamma (1 / 5)) / n₁ ^ (gamma (1 / 5) - 1) := by
+    rw [hI1_eq]
+    exact lt_rpow_div_nat 1 4 hi1_nn (div_nonneg (pow_nonneg hw₁.le 5) hn₁.le) (by omega)
+      (by simpa using hi1_lo)
+  have hI1_hi : signedPow w₁ (gamma (1 / 5)) / n₁ ^ (gamma (1 / 5) - 1) < i1_hi := by
+    rw [hI1_eq]
+    exact rpow_div_nat_lt 1 4 (div_nonneg (pow_nonneg hw₁.le 5) hn₁.le) hi1_hi_nn (by omega)
+      (by simpa using hi1_hi)
+  have hI2_lo : i2_lo < signedPow w₂ (gamma (1 / 5)) / n₂ ^ (gamma (1 / 5) - 1) := by
+    rw [hI2_eq, lt_neg]
+    exact rpow_div_nat_lt 1 4 (div_nonneg (pow_nonneg (neg_nonneg.mpr hw₂.le) 5) hn₂.le)
+      (neg_nonneg.mpr hi2_lo_nonpos) (by omega) (by simpa using hi2_lo)
+  have hI2_hi : signedPow w₂ (gamma (1 / 5)) / n₂ ^ (gamma (1 / 5) - 1) < i2_hi := by
+    rw [hI2_eq, neg_lt]
+    exact lt_rpow_div_nat 1 4 (neg_nonneg.mpr hi2_hi_nonpos)
+      (div_nonneg (pow_nonneg (neg_nonneg.mpr hw₂.le) 5) hn₂.le) (by omega)
+      (by simpa using hi2_hi)
+  have hI_lo : i1_lo + i2_lo < I_twoway w₁ n₁ w₂ n₂ (1 / 5) := by
+    unfold I_twoway; linarith only [hI1_lo, hI2_lo]
+  have hI_hi : I_twoway w₁ n₁ w₂ n₂ (1 / 5) < i1_hi + i2_hi := by
+    unfold I_twoway; linarith only [hI1_hi, hI2_hi]
+  have hI_pos : 0 < I_twoway w₁ n₁ w₂ n₂ (1 / 5) := lt_trans hi_pos hI_lo
+  have hZ_eq : Z_twoway w₁ n₁ w₂ n₂ (1 / 5) =
+      (I_twoway w₁ n₁ w₂ n₂ (1 / 5)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) := by
+    unfold Z_twoway
+    rw [signedPow_nonneg hI_pos.le (by rw [h1g5]; norm_num), h1g5]
+    norm_num
+  refine ⟨?_, ?_⟩
+  · rw [hZ_eq]
+    calc z_lo < (i1_lo + i2_lo) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          lt_rpow_div_nat 4 5 hz_lo_nn hi_pos.le (by omega) hz_lo
+      _ < _ := Real.rpow_lt_rpow hi_pos.le hI_lo (by norm_num)
+  · rw [hZ_eq]
+    calc (I_twoway w₁ n₁ w₂ n₂ (1 / 5)) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ))
+        < (i1_hi + i2_hi) ^ (((4 : ℕ) : ℝ) / ((5 : ℕ) : ℝ)) :=
+          Real.rpow_lt_rpow hI_pos.le hI_hi (by norm_num)
+      _ < z_hi := rpow_div_nat_lt 4 5 (lt_trans hi_pos (by linarith [hI_lo, hI_hi])).le
+          hz_hi_nn (by omega) hz_hi
+
+/-- Section 6 & Table 11 (`sec:empirical`): exact nonlinear `(±0.05, ±0.05)` rounding checks for
+Josh Gibson (`41.1 WAR / 2,683 PA`, `-0.2 WAR / 10 BF`) at `α = 1/5`:
+* `(-0.05, -0.05)` gives `ΔZ_{1/5,2D} ∈ (-0.022, -0.0216)` (`-0.02168...`, so `0.0216 < |ΔZ| < 0.022`);
+* `(+0.05, +0.05)` gives `ΔZ_{1/5,2D} ∈ (0.0209, 0.0210)` (strictly `< 0.021`). -/
+theorem paper_gibson_exact_rounding_bounds :
+    let Z0 := Z_twoway (411 / 10) 2683 (-(2 / 10)) 10 (1 / 5)
+    let Zm := Z_twoway (411 / 10 - 5 / 100) 2683 (-(2 / 10) - 5 / 100) 10 (1 / 5)
+    let Zp := Z_twoway (411 / 10 + 5 / 100) 2683 (-(2 / 10) + 5 / 100) 10 (1 / 5)
+    (-(22 / 1000 : ℝ) < Zm - Z0 ∧ Zm - Z0 < -(216 / 10000 : ℝ)) ∧
+    ((216 / 10000 : ℝ) < |Zm - Z0| ∧ |Zm - Z0| < (22 / 1000 : ℝ)) ∧
+    ((209 / 10000 : ℝ) < Zp - Z0 ∧ Zp - Z0 < (21 / 1000 : ℝ)) ∧
+    ((209 / 10000 : ℝ) < |Zp - Z0| ∧ |Zp - Z0| < (21 / 1000 : ℝ)) := by
+  intro Z0 Zm Zp
+  have hZ0 := twoway_fifth_opp_rat_bounds (411 / 10) 2683 (-(2 / 10)) 10
+    (1445929 / 100000) (2891859 / 200000) (-(15043 / 200000)) (-(7521 / 100000))
+    (105491 / 12500) (843929 / 100000)
+  have hZm := twoway_fifth_opp_rat_bounds (411 / 10 - 5 / 100) 2683 (-(2 / 10) - 5 / 100) 10
+    (1443731 / 100000) (2887463 / 200000) (-(9941 / 100000)) (-(19881 / 200000))
+    (5261 / 625) (841761 / 100000)
+  have hZp := twoway_fifth_opp_rat_bounds (411 / 10 + 5 / 100) 2683 (-(2 / 10) + 5 / 100) 10
+    (2896257 / 200000) (1448129 / 100000) (-(10499 / 200000)) (-(5249 / 100000))
+    (423013 / 50000) (846027 / 100000)
+  have hm_lo : -(22 / 1000 : ℝ) < Zm - Z0 := by dsimp [Zm, Z0]; linarith only [hZm.1, hZ0.2]
+  have hm_hi : Zm - Z0 < -(216 / 10000 : ℝ) := by dsimp [Zm, Z0]; linarith only [hZm.2, hZ0.1]
+  have hp_lo : (209 / 10000 : ℝ) < Zp - Z0 := by dsimp [Zp, Z0]; linarith only [hZp.1, hZ0.2]
+  have hp_hi : Zp - Z0 < (21 / 1000 : ℝ) := by dsimp [Zp, Z0]; linarith only [hZp.2, hZ0.1]
+  have hm_neg : Zm - Z0 < 0 := by linarith only [hm_hi]
+  have hp_pos : 0 < Zp - Z0 := by linarith only [hp_lo]
+  refine ⟨⟨hm_lo, hm_hi⟩, ?_, ⟨hp_lo, hp_hi⟩, ?_⟩
+  · rw [abs_of_neg hm_neg]; exact ⟨by linarith only [hm_hi], by linarith only [hm_lo]⟩
+  · rw [abs_of_pos hp_pos]; exact ⟨hp_lo, hp_hi⟩
 
 /-! ### 15.19 Exact χ²_2 Survival Formula, Null-Calibration Existence & Shrinkage Brackets, Multi-Season Concurrent Two-Way Bound, and Completeness Specializations -/
 
@@ -10040,6 +10204,49 @@ theorem paper_chi2_calibration_examples
   norm_num at hr2 hr1 ho2 ho1 hro2 hro1 hd2 hd1 ⊢
   exact ⟨hr2, hr1, ho2, ho1, hro2, hro1, hd2, hd1⟩
 
+/-- Appendix B (`app:twoway`, Null calibration): for `σ = 0.065` and Dave Foutz's two-way
+career record `(12.8 WAR / 4,859 PA, 22.7 WAR / 8,425 BF)`, matching the `χ²_2` tail survival
+probability to two-sided `χ²_1` and one-sided normal shrinks `Z_{1/2,2D}` by `8.09%` (`≈ 8.1%`)
+two-sided (in `(0.0805, 0.0815)`) and `11.35%` (`≈ 11.4%` rounded to 1 d.p., in `(0.1134, 0.1137)`)
+one-sided. -/
+theorem paper_foutz_chi2_calibration_example
+    {tf2 zf1 : ℝ}
+    (htf2 :
+      (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | tf2 ≤ p.1 ^ 2 / (65 / 1000 : ℝ) ^ 2} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2})
+    (hzf1 :
+      gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩ {z | zf1 * (65 / 1000) ≤ z} =
+        (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩).prod
+          (gaussianReal 0 ⟨(65 / 1000 : ℝ) ^ 2, sq_nonneg _⟩)
+          {p | (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) ^ 2 ≤
+            (p.1 ^ 2 + p.2 ^ 2) / (65 / 1000 : ℝ) ^ 2}) :
+    ((0.0805 : ℝ) < 1 - Real.sqrt tf2 / (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) ∧
+     1 - Real.sqrt tf2 / (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) < (0.0815 : ℝ)) ∧
+    ((0.1134 : ℝ) < 1 - zf1 / (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) ∧
+     1 - zf1 / (Z_twoway (128 / 10) 4859 (227 / 10) 8425 (1 / 2) / (65 / 1000)) < (0.1137 : ℝ)) := by
+  have hzf_eq := z_twoway_half_div_eq_sqrt
+    (by norm_num : (0 : ℝ) ≤ 128 / 10) (by norm_num : (0 : ℝ) ≤ 227 / 10)
+    (by norm_num : (0 : ℝ) < 4859) (by norm_num : (0 : ℝ) < 8425) (by norm_num : (0 : ℝ) < 65 / 1000)
+  have hxf : ((128 / 10 : ℝ) ^ 2 / 4859 + (227 / 10 : ℝ) ^ 2 / 8425) / (65 / 1000 : ℝ) ^ 2 =
+      478048752 / 21287279 := by norm_num
+  rw [hzf_eq, Real.sq_sqrt (by positivity), hxf] at htf2 hzf1
+  rw [hzf_eq, hxf]
+  have hmf2 := chi2_two_sided_match_to_std (by norm_num) (by norm_num) htf2
+  have hmf1 := chi2_one_sided_match_to_std (by norm_num) (by norm_num) hzf1
+  have hf2 := chi2_rat_shrinkage_step 478048752 21287279 (805 / 10000) (815 / 10000) 2
+    (21787 / 5000) (435741 / 100000) (217633 / 50000) (435267 / 100000)
+    (1242193 / 1000000) (1245401 / 1000000) hmf2
+  have hf1 := chi2_rat_shrinkage_step 478048752 21287279 (1134 / 10000) (1137 / 10000) 1
+    (420149 / 100000) (8403 / 2000) (420007 / 100000) (52501 / 12500)
+    (337559 / 250000) (1351243 / 1000000) hmf1
+  norm_num at hf2 hf1 ⊢
+  exact ⟨hf2, hf1⟩
+
 /-- Section 3.5 (`sec:twoway_theory`): multi-season conservativeness for concurrent two-way
 careers (`α ∈ [0, 1)`). When two roles share `S` concurrent seasons with non-negative WAR
 `w₁ j, w₂ j ≥ 0` and each role accumulates exposure `N_k ≥ S * E`, adding the roles across
@@ -10161,9 +10368,10 @@ theorem rem_envelope_mono_checkpoints (W N : ℕ → ℝ) (α n_min : ℝ) {k₁
     (Finset.filter_subset_filter _ (Finset.range_mono hk)) hs₁
 
 /-- Proposition 1 (`prop:alpha`, Sec. 3.1): sign equivalence for the right/within derivative of
-`Z_alpha_floored` on `[1, ∞)` (`0 < d_+ Z_α/dN ↔ r_marg > α (W/N)`). -/
+`Z_alpha_floored` on `[1, ∞)` (`0 < d_+ Z_α/dN ↔ r_marg > α (W/N)`), assuming only
+right-differentiability (`HasDerivWithinAt` on `Ici 1`) at `N = 1`. -/
 theorem prop_alpha_floored_derivWithin_pos_iff {W : ℝ → ℝ} {r_marg N α : ℝ}
-    (hW : HasDerivAt W r_marg N) (hN : 1 ≤ N) :
+    (hW : HasDerivWithinAt W r_marg (Ici 1) N) (hN : 1 ≤ N) :
     0 < derivWithin (fun n => Z_alpha_floored (W n) n α) (Ici 1) N ↔
       α * (W N / N) < r_marg := by
   have hd : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
@@ -10180,7 +10388,7 @@ theorem Z_alpha_floored_not_differentiableAt_one {W : ℝ → ℝ} {r_marg α : 
   intro hd
   have hright : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α)
       (r_marg - α * W 1) (Ici 1) 1 := by
-    simpa using prop_alpha_floored_hasDerivWithinAt (α := α) hW le_rfl
+    simpa using prop_alpha_floored_hasDerivWithinAt (α := α) hW.hasDerivWithinAt le_rfl
   have hleft : HasDerivWithinAt (fun n => Z_alpha_floored (W n) n α) r_marg (Iic 1) 1 :=
     (hW.hasDerivWithinAt (s := Iic 1)).congr
       (fun _ hn => z_alpha_floored_of_le_one hn) (z_alpha_floored_of_le_one le_rfl)

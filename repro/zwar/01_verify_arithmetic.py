@@ -233,13 +233,18 @@ for name, wp, pa, wq, bf, exp_2s, exp_1s in [
     ("Ohtani", 38.4, 4947, 19.4, 2479, 2.4, 3.1),
     ("Rogan", 20.5, 2326, 37.3, 6063, 2.6, 3.3),
     ("Dihigo", 12.4, 1673, 10.0, 1702, 5.7, 7.7),
+    ("Foutz", 12.8, 4859, 22.7, 8425, 8.1, 11.4),
 ]:
     z = z2d(wp, pa, wq, bf)
     p = math.exp(-0.5 * (z / sig) ** 2)
     z_2s = -norm.ppf(0.5 * p) * sig
     z_1s = -norm.ppf(p) * sig
-    chk(f"chi2_2 -> chi2_1 (2-sided) shrink % {name}", 100 * (1 - z_2s / z), exp_2s, 0.06)
-    chk(f"chi2_2 -> 1-sided normal shrink % {name}", 100 * (1 - z_1s / z), exp_1s, 0.06)
+    s_2s = 100 * (1 - z_2s / z)
+    s_1s = 100 * (1 - z_1s / z)
+    chk(f"chi2_2 -> chi2_1 (2-sided) shrink % {name}", s_2s, exp_2s, 0.06)
+    chk(f"chi2_2 -> 1-sided normal shrink % {name}", s_1s, exp_1s, 0.06)
+    if name == "Foutz":
+        print(f"  [exact] Foutz chi2_2 -> chi2_1: 2-sided={s_2s:.6f}%, 1-sided={s_1s:.6f}%")
 
 print("== Value point alpha = 0.2 and seasons vs events (Sections 3.2-3.4, 5, 11)")
 chk("10-WAR season in 5-WAR seasons, gamma=1.25", 2 ** 1.25, 2.4, 0.05)
@@ -284,6 +289,13 @@ def rbound_2d(wp, pa, wq, bf, a=0.2):
 
 chk("Gibson unified Z0.2 rounding bound", rbound_2d(41.1, 2683, -0.2, 10), 0.0214, 0.0001)
 chk("Dihigo unified Z0.2 rounding bound", rbound_2d(12.4, 1673, 10.0, 1702), 0.0197, 0.0001)
+z_gib = z2d_lgamma(41.1, 2683, -0.2, 10, 0.2)
+dz_gib_neg = z2d_lgamma(41.05, 2683, -0.25, 10, 0.2) - z_gib
+dz_gib_pos = z2d_lgamma(41.15, 2683, -0.15, 10, 0.2) - z_gib
+rb_gib = rbound_2d(41.1, 2683, -0.2, 10)
+chk("Gibson Z0.2 shift at (-0.05, -0.05)", dz_gib_neg, -0.02168, 0.00005)
+chk("Gibson Z0.2 shift at (+0.05, +0.05)", dz_gib_pos, 0.02098, 0.00005)
+print(f"  [exact] Gibson Z0.2 shifts: (-0.05,-0.05)={dz_gib_neg:+.6f}, (+0.05,+0.05)={dz_gib_pos:+.6f}, bound={rb_gib:.6f}")
 
 # Section 6.2, 6.4, and Appendix F inline arithmetic
 chk("Ruth-Bonds PA diff", 12606 - 10628, 1978, 0)
