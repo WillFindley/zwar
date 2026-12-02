@@ -10411,5 +10411,115 @@ theorem prop_null_discrete_zero_lt_iff {W N ΔW ΔN r₀ : ℝ} (hΔN : 0 < ΔN)
   rw [div_lt_iff₀ hΔN]
   constructor <;> intro h <;> linarith
 
+/-! ### 15.20 Remaining Inline Prose Numerical Comparisons (Sec. 4, Sec. 6.1–6.2, App. F, App. H) -/
+
+/-- Remaining inline prose numerical comparisons in `zwar_paper.tex`:
+* Section 4 (`sec:gamma`, L348): World Series unrounded gain ratio `10.47 / 4.13 ∈ (2.53, 2.54)`
+  (rounds to `2.5`).
+* Section 6.1 (`sec:hitters`, L580): Pete Rose (`79.6 WAR` in `15,890 PA`) vs. Joe DiMaggio
+  (`78.9 WAR` in `7,672 PA`)—Rose leads at `α = 0` (`79.6 > 78.9`), while DiMaggio leads at
+  `α = 1/5` (`13.19` vs. `11.50`, in `(13.185, 13.195)` and `(11.495, 11.505)`) and `α = 1/2`
+  (rank gaps `143 - 27 = 116` and `61 - 39 = 22`).
+* Section 6.2 (`sec:pitchers`, L629), Appendix F (`app:units`, L1118 & L1120), & Appendix H
+  (`app:uncert`, L1149): Clayton Kershaw (`78.1 WAR`, `11,279 BF`, `2,855.1 IP = 2855 + 1/3`) vs.
+  Greg Maddux (`104.8 WAR`, `20,421 BF`, `5,008.1 IP = 5008 + 1/3`):
+  - `BF / IP` ratios: `3.95` (in `(3.950, 3.951)`) vs. `4.08` (in `(4.077, 4.078)`);
+  - `Z_{1/2}` under `BF`: Kershaw ahead of Maddux (`0.735` vs. `0.733`, gap `≈ 0.002 < 0.005`);
+  - `WAR / √IP` reversal: Kershaw behind Maddux (`1.462` vs. `1.481`);
+  - `Z_{1/5}` under `BF`: Kershaw behind Maddux (`12.08` vs. `14.40`). -/
+theorem paper_inline_comparison_examples :
+    -- Sec. 4 (L348): World Series unrounded gain ratio 10.47 / 4.13
+    ((253 / 100 : ℝ) < (1047 / 100 : ℝ) / (413 / 100 : ℝ) ∧
+      (1047 / 100 : ℝ) / (413 / 100 : ℝ) < (254 / 100 : ℝ)) ∧
+    -- Sec. 6.1 (L580): Pete Rose vs. Joe DiMaggio
+    Z_alpha (789 / 10) 7672 0 < Z_alpha (796 / 10) 15890 0 ∧
+    ((13185 / 1000 : ℝ) < Z_alpha (789 / 10) 7672 (1 / 5) ∧
+      Z_alpha (789 / 10) 7672 (1 / 5) < (13195 / 1000 : ℝ)) ∧
+    ((11495 / 1000 : ℝ) < Z_alpha (796 / 10) 15890 (1 / 5) ∧
+      Z_alpha (796 / 10) 15890 (1 / 5) < (11505 / 1000 : ℝ)) ∧
+    Z_alpha (796 / 10) 15890 (1 / 5) < Z_alpha (789 / 10) 7672 (1 / 5) ∧
+    Z_alpha (796 / 10) 15890 (1 / 2) < Z_alpha (789 / 10) 7672 (1 / 2) ∧
+    ((143 : ℕ) - 27 = 116 ∧ (61 : ℕ) - 39 = 22) ∧
+    -- App. F (L1118): Kershaw vs. Maddux BF / IP
+    ((3950 / 1000 : ℝ) < (11279 : ℝ) / (2855 + 1 / 3 : ℝ) ∧
+      (11279 : ℝ) / (2855 + 1 / 3 : ℝ) < (3951 / 1000 : ℝ)) ∧
+    ((4077 / 1000 : ℝ) < (20421 : ℝ) / (5008 + 1 / 3 : ℝ) ∧
+      (20421 : ℝ) / (5008 + 1 / 3 : ℝ) < (4078 / 1000 : ℝ)) ∧
+    (11279 : ℝ) / (2855 + 1 / 3 : ℝ) < (20421 : ℝ) / (5008 + 1 / 3 : ℝ) ∧
+    -- App. F (L1120) & App. H (L1149): Kershaw vs. Maddux Z_{1/2} under BF
+    ((7350 / 10000 : ℝ) < Z_alpha (781 / 10) 11279 (1 / 2) ∧
+      Z_alpha (781 / 10) 11279 (1 / 2) < (7355 / 10000 : ℝ)) ∧
+    ((7330 / 10000 : ℝ) < Z_alpha (1048 / 10) 20421 (1 / 2) ∧
+      Z_alpha (1048 / 10) 20421 (1 / 2) < (7335 / 10000 : ℝ)) ∧
+    Z_alpha (1048 / 10) 20421 (1 / 2) < Z_alpha (781 / 10) 11279 (1 / 2) ∧
+    ((15 / 10000 : ℝ) < Z_alpha (781 / 10) 11279 (1 / 2) - Z_alpha (1048 / 10) 20421 (1 / 2) ∧
+      Z_alpha (781 / 10) 11279 (1 / 2) - Z_alpha (1048 / 10) 20421 (1 / 2) < (25 / 10000 : ℝ)) ∧
+    -- App. F (L1120): Kershaw vs. Maddux WAR / √IP reversal
+    ((14615 / 10000 : ℝ) < (781 / 10 : ℝ) / Real.sqrt (2855 + 1 / 3) ∧
+      (781 / 10 : ℝ) / Real.sqrt (2855 + 1 / 3) < (14620 / 10000 : ℝ)) ∧
+    ((14805 / 10000 : ℝ) < (1048 / 10 : ℝ) / Real.sqrt (5008 + 1 / 3) ∧
+      (1048 / 10 : ℝ) / Real.sqrt (5008 + 1 / 3) < (14810 / 10000 : ℝ)) ∧
+    (781 / 10 : ℝ) / Real.sqrt (2855 + 1 / 3) < (1048 / 10 : ℝ) / Real.sqrt (5008 + 1 / 3) ∧
+    -- Sec. 6.2 (L629): Kershaw vs. Maddux Z_{1/5} under BF
+    ((12080 / 1000 : ℝ) < Z_alpha (781 / 10) 11279 (1 / 5) ∧
+      Z_alpha (781 / 10) 11279 (1 / 5) < (12085 / 1000 : ℝ)) ∧
+    ((14395 / 1000 : ℝ) < Z_alpha (1048 / 10) 20421 (1 / 5) ∧
+      Z_alpha (1048 / 10) 20421 (1 / 5) < (14405 / 1000 : ℝ)) ∧
+    Z_alpha (781 / 10) 11279 (1 / 5) < Z_alpha (1048 / 10) 20421 (1 / 5) := by
+  have hdim_5_lo := z_fifth_gt (W := 789 / 10) (N := 7672) (l := 13185 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hdim_5_hi := z_fifth_lt (W := 789 / 10) (N := 7672) (u := 13195 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrose_5_lo := z_fifth_gt (W := 796 / 10) (N := 15890) (l := 11495 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrose_5_hi := z_fifth_lt (W := 796 / 10) (N := 15890) (u := 11505 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hdim_2_lo := z_half_gt (W := 789 / 10) (N := 7672) (l := 9 / 10)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hrose_2_hi := z_half_lt (W := 796 / 10) (N := 15890) (u := 7 / 10)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_bf2_lo := z_half_gt (W := 781 / 10) (N := 11279) (l := 7350 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_bf2_hi := z_half_lt (W := 781 / 10) (N := 11279) (u := 7355 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_bf2_lo := z_half_gt (W := 1048 / 10) (N := 20421) (l := 7330 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_bf2_hi := z_half_lt (W := 1048 / 10) (N := 20421) (u := 7335 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_ip_eq : (781 / 10 : ℝ) / Real.sqrt (2855 + 1 / 3) =
+      Z_alpha (781 / 10) (2855 + 1 / 3) (1 / 2) := by
+    unfold Z_alpha; rw [← Real.sqrt_eq_rpow]
+  have hmad_ip_eq : (1048 / 10 : ℝ) / Real.sqrt (5008 + 1 / 3) =
+      Z_alpha (1048 / 10) (5008 + 1 / 3) (1 / 2) := by
+    unfold Z_alpha; rw [← Real.sqrt_eq_rpow]
+  have hker_ip_lo := z_half_gt (W := 781 / 10) (N := 2855 + 1 / 3) (l := 14615 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_ip_hi := z_half_lt (W := 781 / 10) (N := 2855 + 1 / 3) (u := 14620 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_ip_lo := z_half_gt (W := 1048 / 10) (N := 5008 + 1 / 3) (l := 14805 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_ip_hi := z_half_lt (W := 1048 / 10) (N := 5008 + 1 / 3) (u := 14810 / 10000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_5_lo := z_fifth_gt (W := 781 / 10) (N := 11279) (l := 12080 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hker_5_hi := z_fifth_lt (W := 781 / 10) (N := 11279) (u := 12085 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_5_lo := z_fifth_gt (W := 1048 / 10) (N := 20421) (l := 14395 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hmad_5_hi := z_fifth_lt (W := 1048 / 10) (N := 20421) (u := 14405 / 1000)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  refine ⟨⟨by norm_num, by norm_num⟩,
+    by unfold Z_alpha; norm_num,
+    ⟨hdim_5_lo, hdim_5_hi⟩, ⟨hrose_5_lo, hrose_5_hi⟩, by linarith only [hrose_5_hi, hdim_5_lo],
+    by linarith only [hrose_2_hi, hdim_2_lo], ⟨by norm_num, by norm_num⟩,
+    ⟨by norm_num, by norm_num⟩, ⟨by norm_num, by norm_num⟩, by norm_num,
+    ⟨hker_bf2_lo, hker_bf2_hi⟩, ⟨hmad_bf2_lo, hmad_bf2_hi⟩,
+    by linarith only [hmad_bf2_hi, hker_bf2_lo],
+    ⟨by linarith only [hker_bf2_lo, hmad_bf2_hi], by linarith only [hker_bf2_hi, hmad_bf2_lo]⟩,
+    ⟨by rw [hker_ip_eq]; exact hker_ip_lo, by rw [hker_ip_eq]; exact hker_ip_hi⟩,
+    ⟨by rw [hmad_ip_eq]; exact hmad_ip_lo, by rw [hmad_ip_eq]; exact hmad_ip_hi⟩,
+    by rw [hker_ip_eq, hmad_ip_eq]; linarith only [hker_ip_hi, hmad_ip_lo],
+    ⟨hker_5_lo, hker_5_hi⟩, ⟨hmad_5_lo, hmad_5_hi⟩, by linarith only [hker_5_hi, hmad_5_lo]⟩
+
 end ZwarProofs
 

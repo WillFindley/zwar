@@ -113,7 +113,8 @@ mmr = {k: regret(k)[:2] for _, k in groups}
 mmtxt = (r" Regret-minimizing exponents (minimax / min-mean): judgments " + " / ".join(mmr["judgment"])
          + "; concurrent honors " + " / ".join(mmr["concurrent"]) + "; forecasts, hitters "
          + " / ".join(mmr["forecast-hitters"]) + "; forecasts, pitchers " + " / ".join(mmr["forecast-pitchers"])
-         + "; all benchmarks " + " / ".join(mmr["all career-value"]) + ".")
+         + "; all benchmarks " + " / ".join(mmr["all career-value"])
+         + " (min-mean tied at 0.10--0.15 to four decimal places).")
 lines[2] = lines[2][:-1] + mmtxt + "}"
 lines += [r"\bottomrule", r"\end{tabular}%", "}", r"\end{table}", ""]
 open(os.path.join(TAB, "tab_convergence.tex"), "w").write("\n".join(lines))

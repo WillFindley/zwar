@@ -337,8 +337,9 @@ def figure(bench, band):
     for ax, cats, title in panels:
         B = [b for b in bench if b["category"] in cats]
         ax.axvspan(band[0], band[1], color="#BBBBBB", alpha=0.45, lw=0, zorder=0)
-        ax.text((band[0] + 0.2) / 2, 0.30, "pennant races", ha="center", va="center", fontsize=7,
-                color="#444444", rotation=90)
+        ax.text((band[0] + 0.2) / 2, 0.17, "pennant races", ha="center", va="center", fontsize=7,
+                color="#444444", rotation=90, zorder=6,
+                bbox=dict(facecolor="#E0E0E0", edgecolor="none", pad=1.2))
         ax.axvline(0.2, color="black", lw=0.9, zorder=1)
         ax.axvline(0.5, color="black", lw=0.9, ls=(0, (4, 2.5)), zorder=1)
         norm = []
