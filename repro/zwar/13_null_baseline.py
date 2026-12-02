@@ -121,7 +121,7 @@ def hof_part():
         y = labels(ps)
         grid = {(a, lam): auc(scores(ps, a, lam), y) for a in ALPHAS for lam in LAMBDAS}
         for (a, lam), v in grid.items():
-            rows.append(["hof", name, a, lam, round(v, 4)])
+            rows.append(["hof", name, a, lam, round(v, 6)])
         best = max(grid, key=grid.get)
         assert best[1] == 0.0, f"{name}: expected overall best at lambda=0, got {best}"
         auc_half = [grid[(0.5, lam)] for lam in LAMBDAS]
@@ -207,7 +207,7 @@ def expert_part():
                 sl = np.array([zz(car[pid], a, lam) for pid in lp])
                 rho = float(spearmanr(-ranks, sl)[0])
                 grid[(a, lam)] = (rho, auc(su, y))
-                rows.append(["expert", lst, a, lam, round(rho, 4), round(grid[(a, lam)][1], 4)])
+                rows.append(["expert", lst, a, lam, round(rho, 6), round(grid[(a, lam)][1], 6)])
         log(f"  {lst}:")
         for lam in LAMBDAS:
             a_r = ALPHAS[argmax_idx([grid[(a, lam)][0] for a in ALPHAS])]

@@ -313,8 +313,9 @@ def _check_paper_tables_sync():
                f"{float(ga):.2f} {aci}", f"{float(aa):.2f}", f"{float(qn):.2f} / {float(qa):.2f}"]
         assert row == exp, f"tab:gamma {key} mismatch: {row} != {exp}"
 
-    # 3) Table 4 (tab:hof) vs hof_auc.csv, hof_summary.txt (unrounded 3dp WAR7/CV), alpha_convergence.csv
+    # 3) Table 4 (tab:hof) vs hof_auc.csv, hof_cv_alpha.csv, hof_summary.txt, alpha_convergence.csv
     hof_auc = {r["pool"]: r for r in read("hof_auc.csv")}
+    hof_cv = {r["pool"]: r for r in read("hof_cv_alpha.csv")}
     hof_txt = open(os.path.join(OUT, "hof_summary.txt"), encoding="utf-8").read()
     ac_by = {r["benchmark"]: r for r in conv}
     war7_3dp = {}
@@ -337,6 +338,9 @@ def _check_paper_tables_sync():
     assert len(hof_rows) == 8
     for row, (tex_name, csv_name) in zip(hof_rows, pool_map):
         hr = hof_auc[csv_name]
+        assert f3(hr["WAR7"]) == war7_3dp[csv_name], f"{csv_name}: CSV WAR7 {hr['WAR7']} != {war7_3dp[csv_name]}"
+        assert f3(hof_cv[csv_name]["cv_alpha_auc"]) == cv_3dp[csv_name], (
+            f"{csv_name}: CSV CV {hof_cv[csv_name]['cv_alpha_auc']} != {cv_3dp[csv_name]}")
         ac = ac_by[f"Hall of Fame AUC: {csv_name}"]
         z02, z05 = float(hr["Z_alpha0.2"]), float(hr["ZWAR"])
         z02_s, z05_s = f3(z02), f3(z05)

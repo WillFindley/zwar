@@ -118,9 +118,9 @@ def main():
         log(f"{name:32s} {r['N']:7.3f} {r['S']:7.3f} {r['S100']:7.3f}  "
             + " ".join(f"{b[u][0]:.2f} ({b[u][1]:.3f})" for u in ("N", "S", "S100"))
             + f"  [{lo:+.3f}, {hi:+.3f}]")
-        rows.append([name, len(ps), int(y.sum()), round(r["N"], 4), round(r["S"], 4), round(r["S100"], 4),
-                     b["N"][0], round(b["N"][1], 4), b["S"][0], round(b["S"][1], 4),
-                     b["S100"][0], round(b["S100"][1], 4), round(lo, 4), round(hi, 4)])
+        rows.append([name, len(ps), int(y.sum()), round(r["N"], 6), round(r["S"], 6), round(r["S100"], 6),
+                     b["N"][0], round(b["N"][1], 6), b["S"][0], round(b["S"][1], 6),
+                     b["S100"][0], round(b["S100"][1], 6), round(lo, 6), round(hi, 6)])
     assert sum(1 for r in rows[:8] if r[8] == 0.0) == 7
     assert sum(1 for r in rows[:8] if round(r[13], 3) < 0.0) == 6
     assert sum(1 for r in rows[:8] if r[13] < 0.0) == 7
@@ -172,8 +172,8 @@ def main():
             ba = curve[argmax_idx([c[2] for c in curve])]
             log(f"  {lst} {unit:8s} a=0.2: {at[1]:.3f} / {at[2]:.3f} (pitchers in top 100: {at[3]}); "
                 f"best a (rho) {br[0]:.2f} ({br[1]:.3f}); best a (AUC) {ba[0]:.2f} ({ba[2]:.3f})")
-            rows.append([f"{lst} ({unit})", len(uni), len(listed), round(at[1], 4), round(at[2], 4), at[3],
-                         br[0], round(br[1], 4), ba[0], round(ba[2], 4), "", "", "", ""])
+            rows.append([f"{lst} ({unit})", len(uni), len(listed), round(at[1], 6), round(at[2], 6), at[3],
+                         br[0], round(br[1], 6), ba[0], round(ba[2], 6), "", "", "", ""])
 
     write_csv("season_unit.csv", ["pool", "n", "positives", "auc_or_rho_N_a0.2", "auc_S_a0.2_or_auc",
                                   "auc_S100_a0.2_or_pitchers", "bestA_N_or_rho", "auc_bestA_N_or_rho",

@@ -229,8 +229,11 @@ def main():
             alo, ahi = bootstrap_auc_diff(res[m1][4], res[m2][4], y, n_boot=N_BOOT)
             if (m1, m2) == ("Z0.25", "WAR"):
                 assert alo > 0.0, f"{lst}: expected Z0.25 - WAR AUC CI > 0, got [{alo}, {ahi}]"
+                if lst == "espn2022":
+                    assert round(alo, 4) == 0.0004, f"expected +0.0004, got {alo:.6f}"
+            extra = f" (unrounded {alo:+.4f})" if (m1, m2) == ("Z0.25", "WAR") and round(alo, 3) == 0.0 else ""
             log(f"  {m1} - {m2}: Spearman diff 95% CI [{lo:+.3f}, {hi:+.3f}]; "
-                f"AUC diff 95% CI [{alo:+.3f}, {ahi:+.3f}]")
+                f"AUC diff 95% CI [{alo:+.3f}, {ahi:+.3f}]{extra}")
         log()
     lg_map = {(r[0], r[1]): r for r in rows}
     qd_map = {(r[0], r[1]): r for r in rows_q}

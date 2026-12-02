@@ -146,9 +146,9 @@ def main():
         log(f"{name:32s} {len(ps):5d} {int(y.sum()):4d} {m['WAR']:6.3f} {m['WAR7']:6.3f} "
             f"{m['JAWS']:6.3f} {m['alt']:6.3f} {m['WAA']:6.3f} {m['SPW']:6.3f} {m['Z02']:6.3f} {m['Z']:6.3f} "
             f"{a_best:5.2f} {a_auc:6.3f}")
-        auc_rows.append([name, len(ps), int(y.sum()), *(round(m[k], 4) for k in
-                         ["WAR", "WAR7", "JAWS", "alt", "WAA", "SPW", "Z"]), a_best, round(a_auc, 4),
-                         round(m["Z02"], 4)])
+        auc_rows.append([name, len(ps), int(y.sum()), *(round(m[k], 6) for k in
+                         ["WAR", "WAR7", "JAWS", "alt", "WAA", "SPW", "Z"]), a_best, round(a_auc, 6),
+                         round(m["Z02"], 6)])
 
     # Mean over the eight hitter positions
     per_pos = {}
@@ -183,7 +183,7 @@ def main():
         for o in others:
             lo, hi = bootstrap_auc_diff(z, metric(ps, o), y, N_BOOT)
             parts.append(f"{o} [{lo:+.3f}, {hi:+.3f}]")
-            boot_rows.append([name, o, round(lo, 4), round(hi, 4)])
+            boot_rows.append([name, o, round(lo, 6), round(hi, 6)])
         log(f"  {name:30s} " + "; ".join(parts))
     log(f"Stratified bootstrap 95% CIs for AUC(Z_{A_VALUE}) - AUC(other), {N_BOOT} resamples")
     for name, ps, alt in pools:
@@ -194,7 +194,7 @@ def main():
             other = metric(ps, o)
             lo, hi = bootstrap_auc_diff(z02, other, y, N_BOOT)
             parts.append(f"{o if o != 'Z' else 'Z_1/2'} [{lo:+.3f}, {hi:+.3f}]")
-            boot_rows.append([name + f" (Z_{A_VALUE})", o, round(lo, 4), round(hi, 4)])
+            boot_rows.append([name + f" (Z_{A_VALUE})", o, round(lo, 6), round(hi, 6)])
         log(f"  {name:30s} " + "; ".join(parts))
 
     # Relief pitchers: CI for each AUC
@@ -206,7 +206,7 @@ def main():
         s = metric(RP, k)
         lo, hi = bootstrap_auc_ci(s, yrp, N_BOOT)
         log(f"  AUC({k:6s}) = {auc(s, yrp):.3f}  95% CI [{lo:.3f}, {hi:.3f}]")
-        boot_rows.append(["Relief pitchers (AUC CI)", k, round(lo, 4), round(hi, 4)])
+        boot_rows.append(["Relief pitchers (AUC CI)", k, round(lo, 6), round(hi, 6)])
 
     # Cross-validated alpha
     log("")
@@ -218,8 +218,8 @@ def main():
         log(f"  {name:30s} held-out AUC: CV-alpha {cv:.3f} | alpha=0.5 {f05:.3f} | alpha=0.2 {f02:.3f}"
             f" | alpha=0 {f0:.3f}"
             f" | chosen alpha median {q[1]:.2f} (10-90%: {q[0]:.2f}-{q[2]:.2f})")
-        cv_rows.append([name, round(cv, 4), round(f05, 4), round(f0, 4),
-                        q[0], q[1], q[2], round(f02, 4)])
+        cv_rows.append([name, round(cv, 6), round(f05, 6), round(f0, 6),
+                        q[0], q[1], q[2], round(f02, 6)])
 
     # Pitcher scale factor c
     log("")
@@ -228,7 +228,7 @@ def main():
     parts = []
     for c in [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 59 / 41]:
         v = auc(metric(HSP, "Z", 0.5, c), yh)
-        c_rows.append([round(c, 4), round(v, 4)])
+        c_rows.append([round(c, 6), round(v, 6)])
         parts.append(f"c={c:.2f}:{v:.3f}")
     log("Hitters + SP pooled, pitcher scale factor: " + " ".join(parts)
         + "  (59/41 = bWAR equal-pool factor)")

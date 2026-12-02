@@ -272,9 +272,9 @@ def main():
             log(f"  context-neutral gamma: slope {fmt(gn[0], 0)}; log2 v(10)/v(5) {fmt(gn[1], 1)}")
             log(f"  actual-context gamma:  slope {fmt(ga[0], 2)}; log2 v(10)/v(5) {fmt(ga[1], 3)}")
             log("  actual-context seasons per bin (2..10 WAR): " + " ".join(str(c) for c in cnt))
-            rows.append([outcome, "quadratic" if quad else "linear", round(gn[0], 4), round(gn[1], 4),
-                         round(ga[0], 4), round(ga[1], 4)]
-                        + ([round(x, 4) for j in range(4) for x in ci[j]] if ci else [""] * 8))
+            rows.append([outcome, "quadratic" if quad else "linear", round(gn[0], 6), round(gn[1], 6),
+                         round(ga[0], 6), round(ga[1], 6)]
+                        + ([round(x, 6) for j in range(4) for x in ci[j]] if ci else [""] * 8))
         cur = D.curves(outcome, ones)
         era_cn = [gamma_grid(D.v_neutral(cur, outcome, ones, eras=[e]))[0] for e in range(len(ERAS))]
         if outcome == "ws":
